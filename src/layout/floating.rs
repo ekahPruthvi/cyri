@@ -270,6 +270,7 @@ impl<W: LayoutElement> FloatingSpace<W> {
         &mut self,
         is_active: bool,
         view_rect: Rectangle<f64, Logical>,
+        render_offset: Point<f64, Logical>,
         layer: RenderLayer,
     ) {
         let active = self.active_window_id.clone();
@@ -283,7 +284,7 @@ impl<W: LayoutElement> FloatingSpace<W> {
             let is_active = is_active && Some(id) == active.as_ref();
 
             let mut tile_view_rect = view_rect;
-            tile_view_rect.loc -= offset + tile.render_offset();
+            tile_view_rect.loc -= render_offset + offset + tile.render_offset();
             tile.update_render_elements(is_active, tile_view_rect);
         }
     }
@@ -310,10 +311,11 @@ impl<W: LayoutElement> FloatingSpace<W> {
 
     pub fn tiles_with_render_positions(
         &self,
+        render_offset: Point<f64, Logical>,
     ) -> impl Iterator<Item = (&Tile<W>, Point<f64, Logical>)> {
         let scale = self.scale;
         self.tiles_with_offsets().map(move |(tile, offset)| {
-            let pos = offset + tile.render_offset();
+            let pos = render_offset + offset + tile.render_offset();
             // Round to physical pixels.
             let pos = pos.to_physical_precise_round(scale).to_logical(scale);
             (tile, pos)
@@ -322,11 +324,12 @@ impl<W: LayoutElement> FloatingSpace<W> {
 
     pub fn tiles_with_render_positions_mut(
         &mut self,
+        render_offset: Point<f64, Logical>,
         round: bool,
     ) -> impl Iterator<Item = (&mut Tile<W>, Point<f64, Logical>)> {
         let scale = self.scale;
         self.tiles_with_offsets_mut().map(move |(tile, offset)| {
-            let mut pos = offset + tile.render_offset();
+            let mut pos = render_offset + offset + tile.render_offset();
             // Round to physical pixels.
             if round {
                 pos = pos.to_physical_precise_round(scale).to_logical(scale);
@@ -335,11 +338,14 @@ impl<W: LayoutElement> FloatingSpace<W> {
         })
     }
 
-    pub fn tiles_with_ipc_layouts(&self) -> impl Iterator<Item = (&Tile<W>, WindowLayout)> {
+    pub fn tiles_with_ipc_layouts(
+        &self,
+        render_offset: Point<f64, Logical>,
+    ) -> impl Iterator<Item = (&Tile<W>, WindowLayout)> {
         let scale = self.scale;
         self.tiles_with_offsets().map(move |(tile, offset)| {
             // Do not include animated render offset here to avoid IPC spam.
-            let pos = offset;
+            let pos = render_offset + offset;
             // Round to physical pixels.
             let pos = pos.to_physical_precise_round(scale).to_logical(scale);
 
@@ -556,9 +562,10 @@ impl<W: LayoutElement> FloatingSpace<W> {
         renderer: &mut GlesRenderer,
         id: &W::Id,
         blocker: TransactionBlocker,
+        render_offset: Point<f64, Logical>,
     ) {
         let (tile, tile_pos) = self
-            .tiles_with_render_positions_mut(false)
+            .tiles_with_render_positions_mut(render_offset, false)
             .find(|(tile, _)| tile.window().id() == id)
             .unwrap();
 
@@ -1069,6 +1076,7 @@ impl<W: LayoutElement> FloatingSpace<W> {
         &self,
         mut ctx: RenderCtx<R>,
         xray_pos: XrayPos,
+        render_offset: Point<f64, Logical>,
         view_rect: Rectangle<f64, Logical>,
         focus_ring: bool,
         layer: RenderLayer,
@@ -1088,7 +1096,7 @@ impl<W: LayoutElement> FloatingSpace<W> {
         }
 
         let active = self.active_window_id.clone();
-        for (tile, tile_pos) in self.tiles_with_render_positions() {
+        for (tile, tile_pos) in self.tiles_with_render_positions(render_offset) {
             // Skip tiles belonging to a different render layer.
             if layer.is_normal() == tile.is_moving_between_workspaces() {
                 continue;

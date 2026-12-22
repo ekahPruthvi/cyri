@@ -41,7 +41,20 @@ pub struct ScrollingSpace<W: LayoutElement> {
     data: Vec<ColumnData>,
 
     /// Index of the currently active column, if any.
+    ///
+    /// This is always a tiled column index. When the floating column is active, this remembers
+    /// the last active tiled column.
     active_column_idx: usize,
+
+    /// Whether an invisible fullscreen-width column for floating windows is appended after all
+    /// tiled columns.
+    has_floating_column: bool,
+
+    /// Whether the floating column is the active column.
+    floating_column_active: bool,
+
+    /// Active tiled column index to restore when leaving the floating column.
+    last_tiled_column_idx: usize,
 
     /// Ongoing interactive resize.
     interactive_resize: Option<InteractiveResize<W>>,
@@ -326,6 +339,9 @@ impl<W: LayoutElement> ScrollingSpace<W> {
             columns: Vec::new(),
             data: Vec::new(),
             active_column_idx: 0,
+            has_floating_column: false,
+            floating_column_active: false,
+            last_tiled_column_idx: 0,
             interactive_resize: None,
             view_offset: ViewOffset::Static(0.),
             activate_prev_column_on_removal: None,
@@ -362,7 +378,13 @@ impl<W: LayoutElement> ScrollingSpace<W> {
 
         // Apply always-center and such right away.
         if !self.columns.is_empty() && !self.view_offset.is_gesture() {
-            self.animate_view_offset_to_column(None, self.active_column_idx, None);
+            if self.floating_column_active {
+                let idx = self.columns.len();
+                let config = self.options.animations.horizontal_view_movement.0;
+                self.animate_view_offset_with_config(idx, 0., config);
+            } else {
+                self.animate_view_offset_to_column(None, self.active_column_idx, None);
+            }
         }
     }
 
@@ -457,7 +479,7 @@ impl<W: LayoutElement> ScrollingSpace<W> {
     }
 
     pub fn active_window(&self) -> Option<&W> {
-        if self.columns.is_empty() {
+        if self.columns.is_empty() || self.floating_column_active {
             return None;
         }
 
@@ -466,7 +488,7 @@ impl<W: LayoutElement> ScrollingSpace<W> {
     }
 
     pub fn active_window_mut(&mut self) -> Option<&mut W> {
-        if self.columns.is_empty() {
+        if self.columns.is_empty() || self.floating_column_active {
             return None;
         }
 
@@ -475,7 +497,7 @@ impl<W: LayoutElement> ScrollingSpace<W> {
     }
 
     pub fn active_tile_mut(&mut self) -> Option<&mut Tile<W>> {
-        if self.columns.is_empty() {
+        if self.columns.is_empty() || self.floating_column_active {
             return None;
         }
 
@@ -484,12 +506,90 @@ impl<W: LayoutElement> ScrollingSpace<W> {
     }
 
     pub fn is_active_pending_fullscreen(&self) -> bool {
-        if self.columns.is_empty() {
+        if self.columns.is_empty() || self.floating_column_active {
             return false;
         }
 
         let col = &self.columns[self.active_column_idx];
         col.pending_sizing_mode().is_fullscreen()
+    }
+
+    /// Whether an invisible fullscreen-width column for floating windows exists.
+    pub fn has_floating_column(&self) -> bool {
+        self.has_floating_column
+    }
+
+    /// Whether the floating column is currently active.
+    pub fn is_floating_column_active(&self) -> bool {
+        self.floating_column_active
+    }
+
+    /// Adds or removes the invisible fullscreen-width column for floating windows.
+    pub fn set_floating_column(&mut self, has: bool) {
+        if self.has_floating_column == has {
+            return;
+        }
+        self.has_floating_column = has;
+        if !has && self.floating_column_active {
+            self.floating_column_active = false;
+            if !self.columns.is_empty() {
+                let idx = self.last_tiled_column_idx.min(self.columns.len() - 1);
+                self.active_column_idx = idx;
+                self.animate_view_offset_to_column(None, idx, None);
+            }
+        }
+    }
+
+    /// Activates or deactivates the floating column, scrolling the view to it or away from it.
+    pub fn set_floating_column_active(&mut self, active: bool) {
+        if !self.has_floating_column || self.floating_column_active == active {
+            return;
+        }
+        if active {
+            self.last_tiled_column_idx = self.active_column_idx;
+            let idx = self.columns.len();
+            let config = self.options.animations.horizontal_view_movement.0;
+            self.animate_view_offset_with_config(idx, 0., config);
+            self.floating_column_active = true;
+        } else {
+            let idx = self
+                .last_tiled_column_idx
+                .min(self.columns.len().saturating_sub(1));
+            if !self.columns.is_empty() {
+                self.animate_view_offset_to_column(None, idx, None);
+                self.active_column_idx = idx;
+            }
+            self.floating_column_active = false;
+        }
+    }
+
+    /// Render position of the floating column relative to the current view.
+    pub fn floating_column_offset(&self) -> Point<f64, Logical> {
+        if !self.has_floating_column {
+            return Point::default();
+        }
+        let x = self.column_x(self.columns.len()) - self.view_pos();
+        Point::from((x, 0.))
+    }
+
+    /// Strip index of the active column, including the floating column.
+    fn active_strip_idx(&self) -> usize {
+        if self.floating_column_active {
+            self.columns.len()
+        } else {
+            self.active_column_idx
+        }
+    }
+
+    /// Renders the view offset to the active column.
+    fn animate_view_offset_to_active(&mut self) {
+        if self.floating_column_active {
+            let idx = self.columns.len();
+            let config = self.options.animations.horizontal_view_movement.0;
+            self.animate_view_offset_with_config(idx, 0., config);
+        } else if !self.columns.is_empty() {
+            self.animate_view_offset_to_column(None, self.active_column_idx, None);
+        }
     }
 
     pub fn new_window_toplevel_bounds(&self, rules: &ResolvedWindowRules) -> Size<i32, Logical> {
@@ -629,6 +729,10 @@ impl<W: LayoutElement> ScrollingSpace<W> {
     }
 
     fn compute_new_view_offset_for_column_fit(&self, target_x: Option<f64>, idx: usize) -> f64 {
+        if self.has_floating_column && idx >= self.columns.len() {
+            // The floating column is fullscreen-width. Show it at the origin.
+            return 0.;
+        }
         let col = &self.columns[idx];
         self.compute_new_view_offset_fit(
             target_x,
@@ -643,6 +747,10 @@ impl<W: LayoutElement> ScrollingSpace<W> {
         target_x: Option<f64>,
         idx: usize,
     ) -> f64 {
+        if self.has_floating_column && idx >= self.columns.len() {
+            // The floating column is fullscreen-width. Show it at the origin.
+            return 0.;
+        }
         let col = &self.columns[idx];
         self.compute_new_view_offset_centered(
             target_x,
@@ -727,7 +835,7 @@ impl<W: LayoutElement> ScrollingSpace<W> {
         config: cyri_config::Animation,
     ) {
         let new_col_x = self.column_x(idx);
-        let old_col_x = self.column_x(self.active_column_idx);
+        let old_col_x = self.column_x(self.active_strip_idx());
         let offset_delta = old_col_x - new_col_x;
         self.view_offset.offset(offset_delta);
 
@@ -809,6 +917,22 @@ impl<W: LayoutElement> ScrollingSpace<W> {
     }
 
     fn activate_column_with_anim_config(&mut self, idx: usize, config: cyri_config::Animation) {
+        if self.floating_column_active {
+            // Leaving the floating column for a tiled column.
+            self.animate_view_offset_to_column_with_config(
+                None,
+                idx,
+                Some(self.active_column_idx),
+                config,
+            );
+            self.floating_column_active = false;
+            self.active_column_idx = idx;
+            self.activate_prev_column_on_removal = None;
+            self.view_offset_to_restore = None;
+            self.interactive_resize = None;
+            return;
+        }
+
         if self.active_column_idx == idx
             // During a DnD scroll, animate even when activating the same window, for DnD hold.
             && (self.columns.is_empty() || !self.view_offset.is_dnd_scroll())
@@ -1237,7 +1361,15 @@ impl<W: LayoutElement> ScrollingSpace<W> {
 
         let view_config = anim_config.unwrap_or(self.options.animations.horizontal_view_movement.0);
 
-        if column_idx < self.active_column_idx {
+        if self.floating_column_active {
+            // Keep the floating column active; only update the remembered tiled index.
+            if column_idx < self.active_column_idx {
+                self.active_column_idx -= 1;
+            } else if column_idx == self.active_column_idx {
+                self.active_column_idx = min(self.active_column_idx, self.columns.len() - 1);
+            }
+            self.activate_prev_column_on_removal = None;
+        } else if column_idx < self.active_column_idx {
             // A column to the left was removed; preserve the current position.
             // FIXME: preserve activate_prev_column_on_removal.
             self.active_column_idx -= 1;
@@ -1365,7 +1497,7 @@ impl<W: LayoutElement> ScrollingSpace<W> {
             }
         }
 
-        if col_idx == self.active_column_idx {
+        if col_idx == self.active_column_idx && !self.floating_column_active {
             // If offset == 0, then don't mess with the view or the gesture. Some clients (Firefox,
             // Chromium, Electron) currently don't commit after the ack of a configure that drops
             // the Resizing state, which can trigger this code path for a while.
@@ -2201,7 +2333,7 @@ impl<W: LayoutElement> ScrollingSpace<W> {
             self.activate_column(target_column_idx);
         } else {
             // Make sure the column stays in view even after a potentially wider window arrives.
-            self.animate_view_offset_to_column(None, self.active_column_idx, None);
+            self.animate_view_offset_to_active();
         }
     }
 
@@ -2336,15 +2468,15 @@ impl<W: LayoutElement> ScrollingSpace<W> {
 
         self.animate_view_offset(self.active_column_idx, new_view_x - active_col_x.unwrap());
         // Just in case.
-        self.animate_view_offset_to_column(None, self.active_column_idx, None);
+        self.animate_view_offset_to_active();
     }
 
     pub fn view_pos(&self) -> f64 {
-        self.column_x(self.active_column_idx) + self.view_offset.current()
+        self.column_x(self.active_strip_idx()) + self.view_offset.current()
     }
 
     pub fn target_view_pos(&self) -> f64 {
-        self.column_x(self.active_column_idx) + self.view_offset.target()
+        self.column_x(self.active_strip_idx()) + self.view_offset.target()
     }
 
     // HACK: pass a self.data iterator in manually as a workaround for the lack of method partial
@@ -2364,8 +2496,17 @@ impl<W: LayoutElement> ScrollingSpace<W> {
         })
     }
 
+    fn column_data(&self) -> impl Iterator<Item = ColumnData> + '_ {
+        let floating = self
+            .has_floating_column
+            .then_some(ColumnData {
+                width: self.view_size.w,
+            });
+        self.data.iter().copied().chain(floating)
+    }
+
     fn column_x(&self, column_idx: usize) -> f64 {
-        self.column_xs(self.data.iter().copied())
+        self.column_xs(self.column_data())
             .nth(column_idx)
             .unwrap()
     }
@@ -2486,7 +2627,7 @@ impl<W: LayoutElement> ScrollingSpace<W> {
         let view = Rectangle::from_size(self.view_size);
         // Use the stationary view offset, consistent with how moving floating windows doesn't spam
         // the IPC in progress.
-        let view_pos = self.column_x(self.active_column_idx) + self.view_offset.stationary();
+        let view_pos = self.column_x(self.active_strip_idx()) + self.view_offset.stationary();
 
         self.columns
             .iter()
@@ -2924,7 +3065,7 @@ impl<W: LayoutElement> ScrollingSpace<W> {
         let new_view_x = leftmost_col_x.unwrap() - gap - working_x;
         self.animate_view_offset(self.active_column_idx, new_view_x - active_col_x.unwrap());
         // Just in case.
-        self.animate_view_offset_to_column(None, self.active_column_idx, None);
+        self.animate_view_offset_to_active();
     }
 
     pub fn set_fullscreen(&mut self, window: &W::Id, is_fullscreen: bool) -> bool {
@@ -2991,7 +3132,7 @@ impl<W: LayoutElement> ScrollingSpace<W> {
 
     pub fn fullscreen_window_above_top_layer(&self) -> Option<&W> {
         // Render above the top layer if we're on a fullscreen window and the view is stationary.
-        if self.columns.is_empty() {
+        if self.columns.is_empty() || self.floating_column_active {
             return None;
         }
 
@@ -3192,6 +3333,34 @@ impl<W: LayoutElement> ScrollingSpace<W> {
     }
 
     pub fn dnd_scroll_gesture_scroll(&mut self, delta: f64) -> bool {
+        // Compute the scroll bounds before borrowing the gesture.
+        let (leftmost, rightmost) = if self.columns.is_empty() {
+            (0., 0.)
+        } else {
+            let gaps = self.options.layout.gaps;
+
+            let mut leftmost = -self.working_area.size.w;
+
+            let last_col_idx = self.columns.len() - 1;
+            let last_col_x = self
+                .columns
+                .iter()
+                .take(last_col_idx)
+                .fold(0., |col_x, col| col_x + col.width() + gaps);
+            let last_col_width = self.data[last_col_idx].width;
+            let mut rightmost = if self.has_floating_column {
+                self.column_x(self.columns.len()) + self.view_size.w - self.working_area.loc.x
+            } else {
+                last_col_x + last_col_width - self.working_area.loc.x
+            };
+
+            let active_col_x = self.column_x(self.active_strip_idx());
+            leftmost -= active_col_x;
+            rightmost -= active_col_x;
+
+            (leftmost, rightmost)
+        };
+
         let ViewOffset::Gesture(gesture) = &mut self.view_offset else {
             return false;
         };
@@ -3230,32 +3399,6 @@ impl<W: LayoutElement> ScrollingSpace<W> {
         let view_offset = gesture.tracker.pos() + gesture.delta_from_tracker;
 
         // Clamp it so that it doesn't go too much out of bounds.
-        let (leftmost, rightmost) = if self.columns.is_empty() {
-            (0., 0.)
-        } else {
-            let gaps = self.options.layout.gaps;
-
-            let mut leftmost = -self.working_area.size.w;
-
-            let last_col_idx = self.columns.len() - 1;
-            let last_col_x = self
-                .columns
-                .iter()
-                .take(last_col_idx)
-                .fold(0., |col_x, col| col_x + col.width() + gaps);
-            let last_col_width = self.data[last_col_idx].width;
-            let mut rightmost = last_col_x + last_col_width - self.working_area.loc.x;
-
-            let active_col_x = self
-                .columns
-                .iter()
-                .take(self.active_column_idx)
-                .fold(0., |col_x, col| col_x + col.width() + gaps);
-            leftmost -= active_col_x;
-            rightmost -= active_col_x;
-
-            (leftmost, rightmost)
-        };
         let min_offset = f64::min(leftmost, rightmost);
         let max_offset = f64::max(leftmost, rightmost);
         let clamped_offset = view_offset.clamp(min_offset, max_offset);
@@ -3301,7 +3444,7 @@ impl<W: LayoutElement> ScrollingSpace<W> {
         let end_pos = gesture.tracker.projected_end_pos() * norm_factor;
         let target_view_offset = end_pos + gesture.delta_from_tracker;
 
-        let active_col_x = self.column_x(self.active_column_idx);
+        let active_col_x = self.column_x(self.active_strip_idx());
         let current_view_pos = active_col_x + current_view_offset;
         let target_view_pos = active_col_x + target_view_offset;
 
@@ -3469,6 +3612,13 @@ impl<W: LayoutElement> ScrollingSpace<W> {
             }
         }
 
+        // The floating column is always a snapping point, aligned at the view origin.
+        if self.has_floating_column {
+            let col_idx = self.columns.len();
+            let view_pos = self.column_x(col_idx);
+            snapping_points.push(Snap { view_pos, col_idx });
+        }
+
         // Find the closest snapping point.
         snapping_points.sort_by_key(|snap| NotNan::new(snap.view_pos).unwrap());
 
@@ -3551,14 +3701,23 @@ impl<W: LayoutElement> ScrollingSpace<W> {
             }
         }
 
+        let new_col_is_floating = self.has_floating_column && new_col_idx >= self.columns.len();
         let new_col_x = self.column_x(new_col_idx);
         let delta = active_col_x - new_col_x;
 
-        if self.active_column_idx != new_col_idx {
-            self.view_offset_to_restore = None;
+        if new_col_is_floating {
+            if !self.floating_column_active {
+                self.last_tiled_column_idx = self.active_column_idx;
+                self.view_offset_to_restore = None;
+                self.floating_column_active = true;
+            }
+        } else {
+            self.floating_column_active = false;
+            if self.active_column_idx != new_col_idx {
+                self.view_offset_to_restore = None;
+            }
+            self.active_column_idx = new_col_idx;
         }
-
-        self.active_column_idx = new_col_idx;
 
         let target_view_offset = target_snap.view_pos - new_col_x;
 
@@ -3594,9 +3753,9 @@ impl<W: LayoutElement> ScrollingSpace<W> {
                 self.view_offset = ViewOffset::Static(gesture.delta_from_tracker);
             }
 
-            if !self.columns.is_empty() {
+            if !self.columns.is_empty() || self.floating_column_active {
                 // Just in case, make sure the active window remains on screen.
-                self.animate_view_offset_to_column(None, self.active_column_idx, None);
+                self.animate_view_offset_to_active();
             }
             return;
         }
@@ -3711,7 +3870,7 @@ impl<W: LayoutElement> ScrollingSpace<W> {
             }
 
             // Animate the active window into view right away.
-            if self.columns[self.active_column_idx].contains(window) {
+            if !self.floating_column_active && self.columns[self.active_column_idx].contains(window) {
                 self.animate_view_offset_to_column(None, self.active_column_idx, None);
             }
         }
@@ -3845,6 +4004,13 @@ impl<W: LayoutElement> ScrollingSpace<W> {
             compute_working_area(self.parent_area, self.scale, self.options.layout.struts)
         );
 
+        if !self.has_floating_column {
+            assert!(
+                !self.floating_column_active,
+                "the floating column cannot be active when it does not exist"
+            );
+        }
+
         if !self.columns.is_empty() {
             assert!(self.active_column_idx < self.columns.len());
 
@@ -3861,7 +4027,7 @@ impl<W: LayoutElement> ScrollingSpace<W> {
 
             let col = &self.columns[self.active_column_idx];
 
-            if self.view_offset_to_restore.is_some() {
+            if self.view_offset_to_restore.is_some() && !self.floating_column_active {
                 assert!(
                     !col.sizing_mode().is_normal(),
                     "when view_offset_to_restore is set, \

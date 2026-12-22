@@ -4929,3 +4929,80 @@ proptest! {
         check_ops_with_options(options, ops);
     }
 }
+
+#[test]
+fn floating_windows_share_one_invisible_fullscreen_column() {
+    use approx::assert_abs_diff_eq;
+
+    let mut layout = check_ops([
+        Op::AddOutput(1),
+        Op::AddWindow {
+            params: TestWindowParams::new(1),
+        },
+        Op::AddWindow {
+            params: TestWindowParams {
+                is_floating: true,
+                ..TestWindowParams::new(2)
+            },
+        },
+        Op::CompleteAnimations,
+    ]);
+
+    let ws = layout.active_workspace().unwrap();
+    let view_w = ws.view_size().w;
+
+    // The floating window is focused, so the floating column is active and at the origin.
+    assert!(ws.floating_is_active());
+    let scrolling = ws.scrolling();
+    assert!(scrolling.has_floating_column());
+    assert!(scrolling.is_floating_column_active());
+    assert_abs_diff_eq!(scrolling.floating_column_offset().x, 0., epsilon = 1e-5);
+
+    // The tiled column is a separate column off-screen to the left.
+    let tiled_x = ws
+        .tiles_with_render_positions()
+        .find(|(tile, _, _)| tile.window().0.id == 1)
+        .unwrap()
+        .1
+        .x;
+    assert!(tiled_x < 0.);
+
+    // The floating window is shown inside the view.
+    let floating_x = ws
+        .tiles_with_render_positions()
+        .find(|(tile, _, _)| tile.window().0.id == 2)
+        .unwrap()
+        .1
+        .x;
+    assert!(0. <= floating_x && floating_x < view_w);
+
+    // Move back to the tiled column with focus-left.
+    layout.focus_left();
+    layout.clock.set_complete_instantly(true);
+    layout.advance_animations();
+    layout.clock.set_complete_instantly(false);
+    let ws = layout.active_workspace().unwrap();
+    assert!(!ws.floating_is_active());
+    assert!(ws.scrolling().has_floating_column());
+    assert!(!ws.scrolling().is_floating_column_active());
+
+    // The floating column is off-screen, so the view has to scroll right to reach it.
+    let offset = ws.scrolling().floating_column_offset().x;
+    assert!(offset > 0.);
+
+    // Focus-right goes to the floating column, the next column after the tiled one.
+    layout.focus_right();
+    let ws = layout.active_workspace().unwrap();
+    assert!(ws.floating_is_active());
+    assert!(ws.scrolling().is_floating_column_active());
+
+    // Closing the last floating window removes the floating column.
+    layout.remove_window(&2, Transaction::new());
+    layout.clock.set_complete_instantly(true);
+    layout.advance_animations();
+    layout.clock.set_complete_instantly(false);
+    let ws = layout.active_workspace().unwrap();
+    assert!(!ws.floating_is_active());
+    assert!(!ws.scrolling().has_floating_column());
+    assert!(!ws.scrolling().is_floating_column_active());
+}

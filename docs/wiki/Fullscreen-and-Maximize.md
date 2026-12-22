@@ -52,7 +52,7 @@ Fullscreen or maximized-to-edges windows can only be in the scrolling layout.
 So if you try to fullscreen or maximize a [floating window](./Floating-Windows.md), it'll move into the scrolling layout.
 Then, unfullscreening/unmaximizing will bring it back into the floating layout automatically.
 
-Thanks to scrollable tiling, fullscreen and maximized windows remain a normal participant of the layout: you can scroll left and right from them and see other windows.
+Thanks to scrollable tiling, fullscreen and maximized windows remain a normal participant of the layout: you can scroll left and right from them and see other windows, including the [floating column](./Floating-Windows.md).
 
 ![Screenshot of the overview showing a fullscreen window with other windows side by side.](./img/fullscreen-window-in-overview.png)
 

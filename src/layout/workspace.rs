@@ -383,9 +383,11 @@ impl<W: LayoutElement> Workspace<W> {
             .update_render_elements(is_active && !self.floating_is_active.get(), layer);
 
         let view_rect = Rectangle::from_size(self.view_size);
+        let floating_offset = self.scrolling.floating_column_offset();
         self.floating.update_render_elements(
             is_active && self.floating_is_active.get(),
             view_rect,
+            floating_offset,
             layer,
         );
 
@@ -470,6 +472,38 @@ impl<W: LayoutElement> Workspace<W> {
 
     pub fn is_floating(&self, id: &W::Id) -> bool {
         self.floating.has_window(id)
+    }
+
+    /// Keeps the scrolling space's invisible floating column in sync with the floating space.
+    fn sync_floating_column(&mut self) {
+        let has = !self.floating.is_empty();
+        self.scrolling.set_floating_column(has);
+        let active = self.floating_is_active == FloatingActive::Yes && has;
+        self.scrolling.set_floating_column_active(active);
+    }
+
+    fn set_floating_active(&mut self, active: FloatingActive) {
+        self.floating_is_active = active;
+        self.sync_floating_column();
+    }
+
+    /// Updates floating/tiling focus after the scrolling gesture changed the active column.
+    fn sync_floating_active_from_scrolling(&mut self) {
+        if self.floating.is_empty() {
+            return;
+        }
+        if self.scrolling.is_floating_column_active() {
+            if self.floating_is_active != FloatingActive::Yes {
+                self.set_floating_active(FloatingActive::Yes);
+            }
+        } else if self.floating_is_active == FloatingActive::Yes {
+            self.set_floating_active(FloatingActive::No);
+        }
+    }
+
+    /// Render offset of the floating layer relative to the current view.
+    fn floating_render_offset(&self) -> Point<f64, Logical> {
+        self.scrolling.floating_column_offset()
     }
 
     pub fn current_output(&self) -> Option<&Output> {
@@ -656,14 +690,14 @@ impl<W: LayoutElement> Workspace<W> {
                     self.floating.add_tile(tile, activate);
 
                     if activate || self.scrolling.is_empty() {
-                        self.floating_is_active = FloatingActive::Yes;
+                        self.set_floating_active(FloatingActive::Yes);
                     }
                 } else {
                     self.scrolling
                         .add_tile(None, tile, activate, width, is_full_width, anim);
 
                     if activate {
-                        self.floating_is_active = FloatingActive::No;
+                        self.set_floating_active(FloatingActive::No);
                     }
                 }
             }
@@ -673,7 +707,7 @@ impl<W: LayoutElement> Workspace<W> {
                     .add_tile(Some(col_idx), tile, activate, width, is_full_width, anim);
 
                 if activate {
-                    self.floating_is_active = FloatingActive::No;
+                    self.set_floating_active(FloatingActive::No);
                 }
             }
             WorkspaceAddWindowTarget::NextTo(next_to) => {
@@ -706,14 +740,14 @@ impl<W: LayoutElement> Workspace<W> {
                     }
 
                     if activate || self.scrolling.is_empty() {
-                        self.floating_is_active = FloatingActive::Yes;
+                        self.set_floating_active(FloatingActive::Yes);
                     }
                 } else if floating_has_window {
                     self.scrolling
                         .add_tile(None, tile, activate, width, is_full_width, anim);
 
                     if activate {
-                        self.floating_is_active = FloatingActive::No;
+                        self.set_floating_active(FloatingActive::No);
                     }
                 } else {
                     self.scrolling.add_tile_right_of(
@@ -726,11 +760,13 @@ impl<W: LayoutElement> Workspace<W> {
                     );
 
                     if activate {
-                        self.floating_is_active = FloatingActive::No;
+                        self.set_floating_active(FloatingActive::No);
                     }
                 }
             }
         }
+
+        self.sync_floating_column();
     }
 
     pub fn add_tile_to_column(
@@ -745,8 +781,9 @@ impl<W: LayoutElement> Workspace<W> {
             .add_tile_to_column(col_idx, tile_idx, tile, activate);
 
         if activate {
-            self.floating_is_active = FloatingActive::No;
+            self.set_floating_active(FloatingActive::No);
         }
+        self.sync_floating_column();
     }
 
     pub fn add_column(
@@ -762,19 +799,19 @@ impl<W: LayoutElement> Workspace<W> {
         self.scrolling.add_column(None, column, activate, anim);
 
         if activate {
-            self.floating_is_active = FloatingActive::No;
+            self.set_floating_active(FloatingActive::No);
         }
     }
 
     fn update_focus_floating_tiling_after_removing(&mut self, removed_from_floating: bool) {
         if removed_from_floating {
             if self.floating.is_empty() {
-                self.floating_is_active = FloatingActive::No;
+                self.set_floating_active(FloatingActive::No);
             }
         } else {
             // Scrolling should remain focused if both are empty.
             if self.scrolling.is_empty() && !self.floating.is_empty() {
-                self.floating_is_active = FloatingActive::Yes;
+                self.set_floating_active(FloatingActive::Yes);
             }
         }
     }
@@ -793,6 +830,7 @@ impl<W: LayoutElement> Workspace<W> {
         }
 
         self.update_focus_floating_tiling_after_removing(from_floating);
+        self.sync_floating_column();
 
         removed
     }
@@ -946,17 +984,33 @@ impl<W: LayoutElement> Workspace<W> {
 
     pub fn focus_left(&mut self) -> bool {
         if self.floating_is_active.get() {
-            self.floating.focus_left()
+            if self.floating.focus_left() {
+                return true;
+            }
+            // The floating column is to the right of all tiled columns.
+            if !self.scrolling.is_empty() {
+                self.set_floating_active(FloatingActive::No);
+                return true;
+            }
+            false
+        } else if self.scrolling.focus_left() {
+            true
         } else {
-            self.scrolling.focus_left()
+            false
         }
     }
 
     pub fn focus_right(&mut self) -> bool {
         if self.floating_is_active.get() {
             self.floating.focus_right()
+        } else if self.scrolling.focus_right() {
+            true
+        } else if !self.floating.is_empty() && self.scrolling.has_floating_column() {
+            // Move to the floating column, which is the next column after the last tiled one.
+            self.set_floating_active(FloatingActive::Yes);
+            true
         } else {
-            self.scrolling.focus_right()
+            false
         }
     }
 
@@ -971,6 +1025,9 @@ impl<W: LayoutElement> Workspace<W> {
     pub fn focus_column_last(&mut self) {
         if self.floating_is_active.get() {
             self.floating.focus_rightmost();
+        } else if !self.floating.is_empty() && self.scrolling.has_floating_column() {
+            // The floating column is the last column in the strip.
+            self.set_floating_active(FloatingActive::Yes);
         } else {
             self.scrolling.focus_column_last();
         }
@@ -1448,7 +1505,7 @@ impl<W: LayoutElement> Workspace<W> {
                 None,
             );
             if target_is_active {
-                self.floating_is_active = FloatingActive::No;
+                self.set_floating_active(FloatingActive::No);
             }
         } else {
             let mut removed = self.scrolling.remove_tile(&id, Transaction::new());
@@ -1472,7 +1529,7 @@ impl<W: LayoutElement> Workspace<W> {
 
             self.floating.add_tile(removed.tile, target_is_active);
             if target_is_active {
-                self.floating_is_active = FloatingActive::Yes;
+                self.set_floating_active(FloatingActive::Yes);
             }
         }
 
@@ -1516,11 +1573,12 @@ impl<W: LayoutElement> Workspace<W> {
             return;
         }
 
-        self.floating_is_active = if self.floating_is_active.get() {
+        let active = if self.floating_is_active.get() {
             FloatingActive::No
         } else {
             FloatingActive::Yes
         };
+        self.set_floating_active(active);
     }
 
     pub fn move_floating_window(
@@ -1626,7 +1684,8 @@ impl<W: LayoutElement> Workspace<W> {
     ) -> impl Iterator<Item = (&Tile<W>, Point<f64, Logical>, bool)> {
         let scrolling = self.scrolling.tiles_with_render_positions();
 
-        let floating = self.floating.tiles_with_render_positions();
+        let floating_offset = self.scrolling.floating_column_offset();
+        let floating = self.floating.tiles_with_render_positions(floating_offset);
         let visible = self.is_floating_visible();
         let floating = floating.map(move |(tile, pos)| (tile, pos, visible));
 
@@ -1637,14 +1696,18 @@ impl<W: LayoutElement> Workspace<W> {
         &mut self,
         round: bool,
     ) -> impl Iterator<Item = (&mut Tile<W>, Point<f64, Logical>)> {
+        let floating_offset = self.scrolling.floating_column_offset();
         let scrolling = self.scrolling.tiles_with_render_positions_mut(round);
-        let floating = self.floating.tiles_with_render_positions_mut(round);
+        let floating = self
+            .floating
+            .tiles_with_render_positions_mut(floating_offset, round);
         floating.chain(scrolling)
     }
 
     pub fn tiles_with_ipc_layouts(&self) -> impl Iterator<Item = (&Tile<W>, WindowLayout)> {
+        let floating_offset = self.scrolling.floating_column_offset();
         let scrolling = self.scrolling.tiles_with_ipc_layouts();
-        let floating = self.floating.tiles_with_ipc_layouts();
+        let floating = self.floating.tiles_with_ipc_layouts(floating_offset);
         floating.chain(scrolling)
     }
 
@@ -1697,9 +1760,11 @@ impl<W: LayoutElement> Workspace<W> {
 
         let view_rect = Rectangle::from_size(self.view_size);
         let floating_focus_ring = focus_ring && self.floating_is_active();
+        let floating_offset = self.floating_render_offset();
         self.floating.render(
             ctx,
             xray_pos,
+            floating_offset,
             view_rect,
             floating_focus_ring,
             layer,
@@ -1729,11 +1794,12 @@ impl<W: LayoutElement> Workspace<W> {
     }
 
     pub fn is_floating_visible(&self) -> bool {
-        // If the focus is on a fullscreen scrolling window, hide the floating windows.
+        // Floating windows live in their own invisible fullscreen-width column, so they are only
+        // shown when that column is active.
         matches!(
             self.floating_is_active,
             FloatingActive::Yes | FloatingActive::NoButRaised
-        ) || self.fullscreen_window_above_top_layer().is_none()
+        )
     }
 
     pub fn store_unmap_snapshot_if_empty(
@@ -1778,8 +1844,9 @@ impl<W: LayoutElement> Workspace<W> {
         blocker: TransactionBlocker,
     ) {
         if self.floating.has_window(window) {
+            let offset = self.scrolling.floating_column_offset();
             self.floating
-                .start_close_animation_for_window(renderer, window, blocker);
+                .start_close_animation_for_window(renderer, window, blocker, offset);
         } else {
             self.scrolling
                 .start_close_animation_for_window(renderer, window, blocker);
@@ -1805,9 +1872,10 @@ impl<W: LayoutElement> Workspace<W> {
     pub fn window_under(&self, pos: Point<f64, Logical>) -> Option<(&W, HitType)> {
         // This logic is consistent with tiles_with_render_positions().
         if self.is_floating_visible() {
+            let floating_offset = self.floating_render_offset();
             if let Some(rv) = self
                 .floating
-                .tiles_with_render_positions()
+                .tiles_with_render_positions(floating_offset)
                 .find_map(|(tile, tile_pos)| HitType::hit_tile(tile, tile_pos, pos))
             {
                 return Some(rv);
@@ -1880,10 +1948,10 @@ impl<W: LayoutElement> Workspace<W> {
 
     pub fn activate_window(&mut self, window: &W::Id) -> bool {
         if self.floating.activate_window(window) {
-            self.floating_is_active = FloatingActive::Yes;
+            self.set_floating_active(FloatingActive::Yes);
             true
         } else if self.scrolling.activate_window(window) {
-            self.floating_is_active = FloatingActive::No;
+            self.set_floating_active(FloatingActive::No);
             true
         } else {
             false
@@ -1892,14 +1960,15 @@ impl<W: LayoutElement> Workspace<W> {
 
     pub fn activate_window_without_raising(&mut self, window: &W::Id) -> bool {
         if self.floating.activate_window_without_raising(window) {
-            self.floating_is_active = FloatingActive::Yes;
+            self.set_floating_active(FloatingActive::Yes);
             true
         } else if self.scrolling.activate_window(window) {
-            self.floating_is_active = match self.floating_is_active {
+            let active = match self.floating_is_active {
                 FloatingActive::No => FloatingActive::No,
                 FloatingActive::NoButRaised => FloatingActive::NoButRaised,
                 FloatingActive::Yes => FloatingActive::NoButRaised,
             };
+            self.set_floating_active(active);
             true
         } else {
             false
@@ -1932,7 +2001,9 @@ impl<W: LayoutElement> Workspace<W> {
     }
 
     pub fn view_offset_gesture_end(&mut self, is_touchpad: Option<bool>) -> bool {
-        self.scrolling.view_offset_gesture_end(is_touchpad)
+        let rv = self.scrolling.view_offset_gesture_end(is_touchpad);
+        self.sync_floating_active_from_scrolling();
+        rv
     }
 
     pub fn dnd_scroll_gesture_begin(&mut self) {
@@ -1972,6 +2043,7 @@ impl<W: LayoutElement> Workspace<W> {
 
     pub fn dnd_scroll_gesture_end(&mut self) {
         self.scrolling.dnd_scroll_gesture_end();
+        self.sync_floating_active_from_scrolling();
     }
 
     pub fn interactive_resize_begin(&mut self, window: W::Id, edges: ResizeEdge) -> bool {

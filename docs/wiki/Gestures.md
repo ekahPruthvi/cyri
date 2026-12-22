@@ -44,6 +44,8 @@ This works with both window-initiated resizes (when using client-side decoration
 
 Move the view horizontally by holding <kbd>Mod</kbd> and the middle mouse button (or the wheel) and dragging the mouse horizontally.
 
+<sup>Since: next release</sup> The view includes the [floating column](./Floating-Windows.md), so you can scroll to it and away from it with this gesture.
+
 #### Workspace Switch
 
 <sup>Since: 0.1.7</sup>
@@ -59,6 +61,8 @@ Switch workspaces with three-finger vertical swipes.
 #### Horizontal View Movement
 
 Move the view horizontally with three-finger horizontal swipes.
+
+<sup>Since: next release</sup> The view includes the [floating column](./Floating-Windows.md), so you can scroll to it and away from it with this gesture.
 
 #### Open and Close the Overview
 
