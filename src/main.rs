@@ -15,7 +15,6 @@ use calloop::EventLoop;
 use clap::{CommandFactory, Parser};
 use clap_complete::Shell;
 use clap_complete_nushell::Nushell;
-use directories::ProjectDirs;
 use cyri::cli::{Cli, CompletionShell, Sub};
 #[cfg(feature = "dbus")]
 use cyri::dbus;
@@ -359,19 +358,12 @@ fn env_config_path() -> Option<PathBuf> {
         .map(PathBuf::from)
 }
 
-fn default_config_path() -> Option<PathBuf> {
-    let Some(dirs) = ProjectDirs::from("", "", "cyri") else {
-        warn!("error retrieving home directory");
-        return None;
-    };
-
-    let mut path = dirs.config_dir().to_owned();
-    path.push("config.kdl");
-    Some(path)
+fn default_config_path() -> PathBuf {
+    PathBuf::from("/var/lib/cynager/niri/config.kdl")
 }
 
-fn system_config_path() -> PathBuf {
-    PathBuf::from("/etc/cyri/config.kdl")
+fn fallback_config_path() -> PathBuf {
+    PathBuf::from("/tmp/cyri.kdl")
 }
 
 fn config_path(cli_path: Option<PathBuf>) -> ConfigPath {
@@ -379,16 +371,16 @@ fn config_path(cli_path: Option<PathBuf>) -> ConfigPath {
         return ConfigPath::Explicit(explicit);
     }
 
-    let system_path = system_config_path();
-
-    if let Some(user_path) = default_config_path() {
-        ConfigPath::Regular {
-            user_path,
-            system_path,
-        }
+    let default_path = default_config_path();
+    if default_path.exists() {
+        ConfigPath::Explicit(default_path)
     } else {
-        // Couldn't find the home directory, or whatever.
-        ConfigPath::Explicit(system_path)
+        // Default config not found. Use /tmp/cyri.kdl instead, creating it with the default
+        // config if it doesn't exist.
+        ConfigPath::Regular {
+            user_path: fallback_config_path(),
+            system_path: default_path,
+        }
     }
 }
 

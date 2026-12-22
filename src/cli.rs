@@ -12,7 +12,7 @@ use crate::utils::version;
 #[command(subcommand_value_name = "SUBCOMMAND")]
 #[command(subcommand_help_heading = "Subcommands")]
 pub struct Cli {
-    /// Path to config file (default: `$XDG_CONFIG_HOME/cyri/config.kdl`).
+    /// Path to config file (default: `/var/lib/cynager/niri/config.kdl`).
     ///
     /// This can also be set with the `CYRI_CONFIG` environment variable. If both are set, the
     /// command line argument takes precedence.
@@ -48,7 +48,7 @@ pub enum Sub {
     },
     /// Validate the config file.
     Validate {
-        /// Path to config file (default: `$XDG_CONFIG_HOME/cyri/config.kdl`).
+        /// Path to config file (default: `/var/lib/cynager/niri/config.kdl`).
         ///
         /// This can also be set with the `CYRI_CONFIG` environment variable. If both are set, the
         /// command line argument takes precedence.

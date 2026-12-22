@@ -18,8 +18,8 @@ You can find documentation for various sections of the config on these wiki page
 
 ### Loading
 
-Cyri will load configuration from `$XDG_CONFIG_HOME/cyri/config.kdl` or `~/.config/cyri/config.kdl`, falling back to `/etc/cyri/config.kdl`.
-If both of these files are missing, cyri will create `$XDG_CONFIG_HOME/cyri/config.kdl` with the contents of [the default configuration file](https://github.com/ekahPruthvi/cyri/blob/main/resources/default-config.kdl), which are embedded into the cyri binary at build time.
+Cyri will load configuration from `/var/lib/cynager/niri/config.kdl`.
+If this file is missing, cyri will create `/tmp/cyri.kdl` with the contents of [the default configuration file](https://github.com/ekahPruthvi/cyri/blob/main/resources/default-config.kdl), which are embedded into the cyri binary at build time, and start with that.
 Please use the default configuration file as the starting point for your custom configuration.
 
 The configuration is live-reloaded.
