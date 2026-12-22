@@ -13,6 +13,13 @@ Floating windows in cyri always show on top of the tiled windows in the same col
 
 Each workspace/monitor has its own floating layout, just like each workspace/monitor has its own tiling layout.
 
+New floating windows open in a cascade.
+The first window opens at the top-right of the working area, with 5 logical pixels of padding from the struts.
+Each next window opens diagonally down and left from the previous one.
+When a window would pass the bottom or left edge, the next window restarts from the top-left corner, with 5 logical pixels of padding.
+From there, windows cascade diagonally down and right.
+When the cascade reaches the bottom-right edge, it restarts from the top-left corner again.
+
 <sup>Since: next release</sup> Floating windows live in an invisible fullscreen-width column at the right end of the scrolling strip, after all tiled columns.
 The view scrolls horizontally to and from this floating column, just like it scrolls between tiled columns.
 Floating windows are only visible while the floating column is in view.

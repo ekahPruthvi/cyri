@@ -798,7 +798,7 @@ checksum = "f27ae1dd37df86211c42e150270f82743308803d90a6f6e6651cd730d5e1732f"
 
 [[package]]
 name = "cyri"
-version = "26.5.1"
+version = "26.5.2"
 dependencies = [
  "accesskit",
  "accesskit_unix",
@@ -860,7 +860,7 @@ dependencies = [
 
 [[package]]
 name = "cyri-config"
-version = "26.5.1"
+version = "26.5.2"
 dependencies = [
  "bitflags",
  "csscolorparser",
@@ -878,7 +878,7 @@ dependencies = [
 
 [[package]]
 name = "cyri-ipc"
-version = "26.5.1"
+version = "26.5.2"
 dependencies = [
  "clap",
  "schemars",
@@ -888,7 +888,7 @@ dependencies = [
 
 [[package]]
 name = "cyri-visual-tests"
-version = "26.5.1"
+version = "26.5.2"
 dependencies = [
  "anyhow",
  "cyri",

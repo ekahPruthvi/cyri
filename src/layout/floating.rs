@@ -9,7 +9,7 @@ use smithay::backend::renderer::gles::GlesRenderer;
 use smithay::utils::{Logical, Point, Rectangle, Scale, Serial, Size};
 
 use super::closing_window::{ClosingWindow, ClosingWindowRenderElement};
-use super::scrolling::ColumnWidth;
+use super::scrolling::{compute_working_area, ColumnWidth};
 use super::tile::{Tile, TileRenderElement, TileRenderSnapshot};
 use super::workspace::{InteractiveResize, ResolvedSize};
 use super::{
@@ -30,6 +30,11 @@ use crate::window::ResolvedWindowRules;
 
 /// By how many logical pixels the directional move commands move floating windows.
 pub const DIRECTIONAL_MOVE_PX: f64 = 50.;
+
+/// Padding from the working area edges for the first cascaded window.
+const CASCADE_PADDING_PX: f64 = 5.;
+/// Diagonal step between cascaded windows.
+const CASCADE_STEP_PX: f64 = 30.;
 
 /// Space for floating windows.
 #[derive(Debug)]
@@ -68,6 +73,12 @@ pub struct FloatingSpace<W: LayoutElement> {
 
     /// Configurable properties of the layout.
     options: Rc<Options>,
+
+    /// Cascade direction for new floating windows.
+    ///
+    /// `true` cascades down-left from the top-right corner, `false` cascades down-right
+    /// from the top-left corner.
+    cascade_down_left: bool,
 }
 
 cyri_render_elements! {
@@ -208,6 +219,8 @@ impl<W: LayoutElement> FloatingSpace<W> {
         clock: Clock,
         options: Rc<Options>,
     ) -> Self {
+        let working_area = compute_working_area(working_area, scale, options.layout.struts);
+
         Self {
             tiles: Vec::new(),
             data: Vec::new(),
@@ -219,6 +232,7 @@ impl<W: LayoutElement> FloatingSpace<W> {
             scale,
             clock,
             options,
+            cascade_down_left: true,
         }
     }
 
@@ -229,6 +243,8 @@ impl<W: LayoutElement> FloatingSpace<W> {
         scale: f64,
         options: Rc<Options>,
     ) {
+        let working_area = compute_working_area(working_area, scale, options.layout.struts);
+
         for (tile, data) in zip(&mut self.tiles, &mut self.data) {
             tile.update_config(view_size, scale, options.clone());
             data.update(tile);
@@ -466,15 +482,55 @@ impl<W: LayoutElement> FloatingSpace<W> {
             }
         }
 
-        let pos = self.stored_or_default_tile_pos(&tile).unwrap_or_else(|| {
-            center_preferring_top_left_in_area(self.working_area, tile.tile_size())
-        });
+        let pos = match self.stored_or_default_tile_pos(&tile) {
+            Some(pos) => pos,
+            None => self.cascade_pos(tile.tile_size()),
+        };
 
         let data = Data::new(self.working_area, &tile, pos);
         self.data.insert(idx, data);
         self.tiles.insert(idx, tile);
 
         self.bring_up_descendants_of(idx);
+    }
+
+    fn cascade_pos(&mut self, size: Size<f64, Logical>) -> Point<f64, Logical> {
+        let area = self.working_area;
+        let left = area.loc.x + CASCADE_PADDING_PX;
+        let top = area.loc.y + CASCADE_PADDING_PX;
+        let right = area.loc.x + area.size.w - CASCADE_PADDING_PX;
+        let bottom = area.loc.y + area.size.h - CASCADE_PADDING_PX;
+
+        let pos = if self.tiles.is_empty() {
+            // The first floating window opens at the top-right of the working area.
+            self.cascade_down_left = true;
+            Point::from((right - size.w, top))
+        } else {
+            let prev = self.data[0].logical_pos;
+            let candidate = if self.cascade_down_left {
+                prev + Point::from((-CASCADE_STEP_PX, CASCADE_STEP_PX))
+            } else {
+                prev + Point::from((CASCADE_STEP_PX, CASCADE_STEP_PX))
+            };
+
+            let out_of_bounds = candidate.x < left
+                || candidate.x + size.w > right
+                || candidate.y + size.h > bottom;
+
+            if out_of_bounds {
+                if self.cascade_down_left {
+                    self.cascade_down_left = false;
+                }
+                // Restart from the top-left corner.
+                Point::from((left, top))
+            } else {
+                candidate
+            }
+        };
+
+        let mut rect = Rectangle::new(pos, size);
+        clamp_preferring_top_left_in_area(area, &mut rect);
+        rect.loc
     }
 
     pub fn add_tile_above(&mut self, above: &W::Id, mut tile: Tile<W>, activate: bool) {

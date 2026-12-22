@@ -1,0 +1,73 @@
+name: Docs
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'docs/**'
+      - 'cyri-ipc/**'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - '.github/workflows/docs.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build-docs:
+    if: github.repository == 'ekahPruthvi/cyri'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          lfs: true
+          show-progress: false
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v10.3.0
+        with:
+          enable-cache: true
+
+      - name: Install docs dependencies
+        run: uv sync --locked --all-extras --dev
+        working-directory: docs/
+
+      - name: Build cyri documentation
+        run: uv run mkdocs build
+        working-directory: docs/
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Build rustdoc documentation
+        run: cargo doc --no-deps -p cyri-ipc
+
+      - name: Assemble site
+        run: |
+          mkdir -p publish
+          cp -r ./target/doc/. ./publish/
+          cp -r ./docs/site/. ./publish/
+
+      - name: Upload pages artifact
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: ./publish
+
+  deploy-docs:
+    if: github.repository == 'ekahPruthvi/cyri'
+    needs: build-docs
+    runs-on: ubuntu-24.04
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5

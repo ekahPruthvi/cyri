@@ -6,7 +6,7 @@ members = [
 ]
 
 [workspace.package]
-version = "26.5.1"
+version = "26.5.2"
 description = "fork of niri for cynageOS"
 authors = ["Ivan Molodetskikh <yalterz@gmail.com>", "ekahPruthvi <ekahpdp@gmail.com>"]
 license = "GPL-3.0-or-later"
@@ -85,8 +85,8 @@ keyframe = { version = "1.1.1", default-features = false }
 libc = "0.2.189"
 libdisplay-info = "0.3.0"
 log = { version = "0.4", features = ["max_level_trace", "release_max_level_debug"] }
-cyri-config = { version = "26.5.1", path = "cyri-config" }
-cyri-ipc = { version = "26.5.1", path = "cyri-ipc", features = ["clap"] }
+cyri-config = { version = "26.5.2", path = "cyri-config" }
+cyri-ipc = { version = "26.5.2", path = "cyri-ipc", features = ["clap"] }
 ordered-float = "5"
 pango = { version = "0.21.5", features = ["v1_44"] }
 pangocairo = "0.21.5"
