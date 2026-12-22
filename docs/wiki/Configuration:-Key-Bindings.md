@@ -594,6 +594,10 @@ The toggle state resets when cyri restarts, and applies to newly hot-plugged tou
 
 <sup>Since: next release</sup>
 
+> [!NOTE]
+> Cyri now has only two fixed workspaces per monitor: workspace 1 for floating windows and workspace 2 for tiled windows.
+> Actions that create, reorder, or move workspaces between outputs have no effect.
+
 Move the focused column or window to a new workspace, inserted right below or above the focused workspace.
 
 You can pass a workspace index or name to insert the new workspace next to that workspace instead.

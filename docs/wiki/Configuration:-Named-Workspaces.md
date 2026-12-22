@@ -1,5 +1,12 @@
 ### Overview
 
+> [!NOTE]
+> Cyri now uses two fixed workspaces per monitor instead of dynamic or named workspaces.
+> Workspace 1 holds floating windows and workspace 2 holds tiled windows.
+> Named `workspace` blocks in the config are currently ignored, and workspace reordering is disabled.
+
+The rest of this page describes the previous named-workspace behavior.
+
 <sup>Since: 0.1.6</sup>
 
 You can declare named workspaces at the top level of the config:

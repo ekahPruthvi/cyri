@@ -187,6 +187,9 @@ You can write a custom shader for drawing the window during an open animation.
 
 See [this example shader](./examples/open_custom_shader.frag) for a full documentation with several animations to experiment with.
 
+> [!NOTE]
+> Cyri exposes shader uniforms with the `cyri_` prefix. Shaders written for niri that use the old `niri_` prefix (for example `niri_tex` and `niri_clamped_progress`) are accepted as aliases for compatibility.
+
 If a custom shader fails to compile, cyri will print a warning and fall back to the default, or previous successfully compiled shader.
 When running cyri as a systemd service, you can see the warnings in the journal: `journalctl -ef /usr/bin/cyri`
 
@@ -246,6 +249,9 @@ animations {
 You can write a custom shader for drawing the window during a close animation.
 
 See [this example shader](./examples/close_custom_shader.frag) for a full documentation with several animations to experiment with.
+
+> [!NOTE]
+> Cyri exposes shader uniforms with the `cyri_` prefix. Shaders written for niri that use the old `niri_` prefix (for example `niri_tex` and `niri_clamped_progress`) are accepted as aliases for compatibility.
 
 If a custom shader fails to compile, cyri will print a warning and fall back to the default, or previous successfully compiled shader.
 When running cyri as a systemd service, you can see the warnings in the journal: `journalctl -ef /usr/bin/cyri`

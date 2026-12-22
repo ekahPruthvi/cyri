@@ -305,12 +305,11 @@ impl<W: LayoutElement> Monitor<W> {
         let view_size = output_size(&output);
         let working_area = compute_working_area(&output);
 
-        // Prepare the workspaces: set output, empty first, empty last.
+        // Prepare the workspaces: set output. There are always exactly two workspaces:
+        // workspace 1 (index 0) holds floating windows, workspace 2 (index 1) holds tiled windows.
         let mut active_workspace_idx = 0;
 
         for (idx, ws) in workspaces.iter_mut().enumerate() {
-            assert!(ws.has_windows_or_name());
-
             ws.set_output(Some(output.clone()));
             ws.update_config(options.clone());
 
@@ -319,14 +318,13 @@ impl<W: LayoutElement> Monitor<W> {
             }
         }
 
-        if options.layout.empty_workspace_above_first && !workspaces.is_empty() {
+        while workspaces.len() < 2 {
             let ws = Workspace::new(output.clone(), clock.clone(), options.clone());
-            workspaces.insert(0, ws);
-            active_workspace_idx += 1;
+            workspaces.push(ws);
         }
-
-        let ws = Workspace::new(output.clone(), clock.clone(), options.clone());
-        workspaces.push(ws);
+        if active_workspace_idx >= workspaces.len() {
+            active_workspace_idx = 0;
+        }
 
         Self {
             output_name: output.name(),
@@ -412,47 +410,17 @@ impl<W: LayoutElement> Monitor<W> {
         self.windows().any(|win| win.id() == window)
     }
 
-    pub fn add_workspace_at(&mut self, idx: usize) {
-        let ws = Workspace::new(
-            self.output.clone(),
-            self.clock.clone(),
-            self.options.clone(),
-        );
+    /// There are always exactly two workspaces, so no workspace is ever added.
+    pub fn add_workspace_at(&mut self, _idx: usize) {}
 
-        self.workspaces.insert(idx, ws);
-        if idx <= self.active_workspace_idx {
-            self.active_workspace_idx += 1;
-        }
-
-        if let Some(switch) = &mut self.workspace_switch {
-            if idx as f64 <= switch.target_idx() {
-                switch.offset(1);
-            }
-        }
-    }
-
-    /// Returns the index of an empty workspace at `idx` that a window can be put into.
-    ///
-    /// Adds a new workspace at `idx`, unless `idx` points at the top (with
-    /// `empty_workspace_above_first`) or the bottom empty workspace, which are reused instead.
+    /// Returns the index of an existing workspace to use for the window.
     pub fn add_or_reuse_empty_workspace_at(&mut self, idx: usize) -> usize {
-        if self.options.layout.empty_workspace_above_first && idx == 0 {
-            0
-        } else if self.workspaces.len() - 1 <= idx {
-            self.workspaces.len() - 1
-        } else {
-            self.add_workspace_at(idx);
-            idx
-        }
+        idx.min(self.workspaces.len() - 1)
     }
 
-    pub fn add_workspace_top(&mut self) {
-        self.add_workspace_at(0);
-    }
+    pub fn add_workspace_top(&mut self) {}
 
-    pub fn add_workspace_bottom(&mut self) {
-        self.add_workspace_at(self.workspaces.len());
-    }
+    pub fn add_workspace_bottom(&mut self) {}
 
     pub fn activate_workspace(&mut self, idx: usize) {
         self.activate_workspace_with_anim_config(idx, None);
@@ -561,7 +529,7 @@ impl<W: LayoutElement> Monitor<W> {
 
     pub fn add_column(
         &mut self,
-        mut workspace_idx: usize,
+        workspace_idx: usize,
         column: Column<W>,
         activate: bool,
         anim: Option<cyri_config::Animation>,
@@ -573,14 +541,6 @@ impl<W: LayoutElement> Monitor<W> {
         // After adding a new window, workspace becomes this output's own.
         if workspace.name().is_none() {
             workspace.original_outputs = vec![OutputId::new(&self.output)];
-        }
-
-        if workspace_idx == self.workspaces.len() - 1 {
-            self.add_workspace_bottom();
-        }
-        if self.options.layout.empty_workspace_above_first && workspace_idx == 0 {
-            self.add_workspace_top();
-            workspace_idx += 1;
         }
 
         if activate {
@@ -600,7 +560,7 @@ impl<W: LayoutElement> Monitor<W> {
         is_floating: bool,
         anim: Option<cyri_config::Animation>,
     ) {
-        let (mut workspace_idx, target) = self.resolve_add_window_target(target);
+        let (workspace_idx, target) = self.resolve_add_window_target(target);
 
         let workspace = &mut self.workspaces[workspace_idx];
 
@@ -617,16 +577,6 @@ impl<W: LayoutElement> Monitor<W> {
         // After adding a new window, workspace becomes this output's own.
         if workspace.name().is_none() {
             workspace.original_outputs = vec![OutputId::new(&self.output)];
-        }
-
-        if workspace_idx == self.workspaces.len() - 1 {
-            // Insert a new empty workspace.
-            self.add_workspace_bottom();
-        }
-
-        if self.options.layout.empty_workspace_above_first && workspace_idx == 0 {
-            self.add_workspace_top();
-            workspace_idx += 1;
         }
 
         if allow_to_activate_workspace && activate.map_smart(|| false) {
@@ -662,34 +612,7 @@ impl<W: LayoutElement> Monitor<W> {
     }
 
     pub fn clean_up_workspaces(&mut self) {
-        assert!(self.workspace_switch.is_none());
-
-        let range_start = if self.options.layout.empty_workspace_above_first {
-            1
-        } else {
-            0
-        };
-        for idx in (range_start..self.workspaces.len() - 1).rev() {
-            if self.active_workspace_idx == idx {
-                continue;
-            }
-
-            if !self.workspaces[idx].has_windows_or_name() {
-                self.workspaces.remove(idx);
-                if self.active_workspace_idx > idx {
-                    self.active_workspace_idx -= 1;
-                }
-            }
-        }
-
-        // Special case handling when empty_workspace_above_first is set and all workspaces
-        // are empty.
-        if self.options.layout.empty_workspace_above_first && self.workspaces.len() == 2 {
-            assert!(!self.workspaces[0].has_windows_or_name());
-            assert!(!self.workspaces[1].has_windows_or_name());
-            self.workspaces.remove(1);
-            self.active_workspace_idx = 0;
-        }
+        // There are always exactly two workspaces.
     }
 
     pub fn unname_workspace(&mut self, id: WorkspaceId) -> bool {
@@ -707,23 +630,21 @@ impl<W: LayoutElement> Monitor<W> {
         true
     }
 
-    pub fn remove_workspace_by_idx(&mut self, mut idx: usize) -> Workspace<W> {
-        if idx == self.workspaces.len() - 1 {
-            self.add_workspace_bottom();
-        }
-        if self.options.layout.empty_workspace_above_first && idx == 0 {
-            self.add_workspace_top();
-            idx += 1;
-        }
-
+    pub fn remove_workspace_by_idx(&mut self, idx: usize) -> Workspace<W> {
         let mut ws = self.workspaces.remove(idx);
         ws.set_output(None);
 
-        // For monitor current workspace removal, we focus previous rather than next (<= rather
-        // than <). This is different from columns and tiles, but it lets move-workspace-to-monitor
-        // back and forth to preserve position.
         if idx <= self.active_workspace_idx && self.active_workspace_idx > 0 {
             self.active_workspace_idx -= 1;
+        }
+
+        while self.workspaces.len() < 2 {
+            let new_ws = Workspace::new(
+                self.output.clone(),
+                self.clock.clone(),
+                self.options.clone(),
+            );
+            self.workspaces.push(new_ws);
         }
 
         self.workspace_switch = None;
@@ -732,20 +653,17 @@ impl<W: LayoutElement> Monitor<W> {
         ws
     }
 
-    pub fn insert_workspace(&mut self, mut ws: Workspace<W>, mut idx: usize, activate: bool) {
+    pub fn insert_workspace(&mut self, mut ws: Workspace<W>, idx: usize, activate: bool) {
         ws.set_output(Some(self.output.clone()));
         ws.update_config(self.options.clone());
 
-        // Don't insert past the last empty workspace.
-        if idx == self.workspaces.len() {
-            idx -= 1;
-        }
-        if idx == 0 && self.options.layout.empty_workspace_above_first {
-            // Insert a new empty workspace on top to prepare for insertion of new workspace.
-            self.add_workspace_top();
-            idx += 1;
+        if self.workspaces.len() >= 2 {
+            // There are only two workspaces. Merge the windows into the matching workspace.
+            self.merge_workspace(ws);
+            return;
         }
 
+        let idx = idx.min(self.workspaces.len());
         self.workspaces.insert(idx, ws);
 
         if idx <= self.active_workspace_idx {
@@ -761,39 +679,43 @@ impl<W: LayoutElement> Monitor<W> {
         self.clean_up_workspaces();
     }
 
+    /// Moves all windows of `ws` into the matching workspace of this monitor.
+    fn merge_workspace(&mut self, mut ws: Workspace<W>) {
+        let ids: Vec<W::Id> = ws.windows().map(|win| win.id().clone()).collect();
+        for id in ids {
+            if !ws.has_window(&id) {
+                continue;
+            }
+            let removed = ws.remove_tile(&id, Transaction::new());
+            let target_idx = if removed.is_floating { 0 } else { 1 };
+            let ws_id = self.workspaces[target_idx].id();
+            self.add_tile(
+                removed.tile,
+                MonitorAddWindowTarget::Workspace {
+                    id: ws_id,
+                    column_idx: None,
+                },
+                ActivateWindow::No,
+                false,
+                removed.width,
+                removed.is_full_width,
+                removed.is_floating,
+                None,
+            );
+        }
+    }
+
     pub fn append_workspaces(&mut self, mut workspaces: Vec<Workspace<W>>) {
         if workspaces.is_empty() {
             return;
         }
 
-        for ws in &mut workspaces {
+        for mut ws in workspaces.drain(..) {
             ws.set_output(Some(self.output.clone()));
             ws.update_config(self.options.clone());
+            self.merge_workspace(ws);
         }
 
-        let empty_was_focused = self.active_workspace_idx == self.workspaces.len() - 1;
-
-        // Push the workspaces from the removed monitor in the end, right before the
-        // last, empty, workspace.
-        let empty = self.workspaces.remove(self.workspaces.len() - 1);
-        self.workspaces.extend(workspaces);
-        self.workspaces.push(empty);
-
-        // If empty_workspace_above_first is set and the first workspace is now no longer empty,
-        // add a new empty workspace on top.
-        if self.options.layout.empty_workspace_above_first
-            && self.workspaces[0].has_windows_or_name()
-        {
-            self.add_workspace_top();
-        }
-
-        // If the empty workspace was focused on the primary monitor, keep it focused.
-        if empty_was_focused {
-            self.active_workspace_idx = self.workspaces.len() - 1;
-        }
-
-        // FIXME: if we're adding workspaces to currently invisible positions
-        // (outside the workspace switch), we don't need to cancel it.
         self.workspace_switch = None;
         self.clean_up_workspaces();
     }
@@ -1211,18 +1133,6 @@ impl<W: LayoutElement> Monitor<W> {
         let options =
             Rc::new(Options::clone(&base_options).with_merged_layout(self.layout_config.as_ref()));
 
-        if self.options.layout.empty_workspace_above_first
-            != options.layout.empty_workspace_above_first
-            && self.workspaces.len() > 1
-        {
-            if options.layout.empty_workspace_above_first {
-                self.add_workspace_top();
-            } else if self.workspace_switch.is_none() && self.active_workspace_idx != 0 {
-                self.workspaces.remove(0);
-                self.active_workspace_idx = self.active_workspace_idx.saturating_sub(1);
-            }
-        }
-
         for ws in &mut self.workspaces {
             ws.update_config(options.clone());
         }
@@ -1264,106 +1174,15 @@ impl<W: LayoutElement> Monitor<W> {
     }
 
     pub fn move_workspace_down(&mut self) {
-        let mut new_idx = min(self.active_workspace_idx + 1, self.workspaces.len() - 1);
-        if new_idx == self.active_workspace_idx {
-            return;
-        }
-
-        self.workspaces.swap(self.active_workspace_idx, new_idx);
-
-        if new_idx == self.workspaces.len() - 1 {
-            // Insert a new empty workspace.
-            self.add_workspace_bottom();
-        }
-
-        if self.options.layout.empty_workspace_above_first && self.active_workspace_idx == 0 {
-            self.add_workspace_top();
-            new_idx += 1;
-        }
-
-        let previous_workspace_id = self.previous_workspace_id;
-        self.activate_workspace(new_idx);
-        self.workspace_switch = None;
-        self.previous_workspace_id = previous_workspace_id;
-
-        self.clean_up_workspaces();
+        // There are only two fixed workspaces, so they cannot be reordered.
     }
 
     pub fn move_workspace_up(&mut self) {
-        let mut new_idx = self.active_workspace_idx.saturating_sub(1);
-        if new_idx == self.active_workspace_idx {
-            return;
-        }
-
-        self.workspaces.swap(self.active_workspace_idx, new_idx);
-
-        if self.active_workspace_idx == self.workspaces.len() - 1 {
-            // Insert a new empty workspace.
-            self.add_workspace_bottom();
-        }
-
-        if self.options.layout.empty_workspace_above_first && new_idx == 0 {
-            self.add_workspace_top();
-            new_idx += 1;
-        }
-
-        let previous_workspace_id = self.previous_workspace_id;
-        self.activate_workspace(new_idx);
-        self.workspace_switch = None;
-        self.previous_workspace_id = previous_workspace_id;
-
-        self.clean_up_workspaces();
+        // There are only two fixed workspaces, so they cannot be reordered.
     }
 
-    pub fn move_workspace_to_idx(&mut self, old_idx: usize, new_idx: usize) {
-        if self.workspaces.len() <= old_idx {
-            return;
-        }
-
-        let mut new_idx = new_idx.clamp(0, self.workspaces.len() - 1);
-        if old_idx == new_idx {
-            return;
-        }
-
-        let ws = self.workspaces.remove(old_idx);
-        self.workspaces.insert(new_idx, ws);
-
-        if new_idx > old_idx {
-            if new_idx == self.workspaces.len() - 1 {
-                // Insert a new empty workspace.
-                self.add_workspace_bottom();
-            }
-
-            if self.options.layout.empty_workspace_above_first && old_idx == 0 {
-                self.add_workspace_top();
-                new_idx += 1;
-            }
-        } else {
-            if old_idx == self.workspaces.len() - 1 {
-                // Insert a new empty workspace.
-                self.add_workspace_bottom();
-            }
-
-            if self.options.layout.empty_workspace_above_first && new_idx == 0 {
-                self.add_workspace_top();
-                new_idx += 1;
-            }
-        }
-
-        // Only refocus the workspace if it was already focused
-        if self.active_workspace_idx == old_idx {
-            self.active_workspace_idx = new_idx;
-        // If the workspace order was switched so that the current workspace moved down the
-        // workspace stack, focus correctly
-        } else if new_idx <= self.active_workspace_idx && old_idx > self.active_workspace_idx {
-            self.active_workspace_idx += 1;
-        } else if new_idx >= self.active_workspace_idx && old_idx < self.active_workspace_idx {
-            self.active_workspace_idx = self.active_workspace_idx.saturating_sub(1);
-        }
-
-        self.workspace_switch = None;
-
-        self.clean_up_workspaces();
+    pub fn move_workspace_to_idx(&mut self, _old_idx: usize, _new_idx: usize) {
+        // There are only two fixed workspaces, so they cannot be reordered.
     }
 
     /// Returns the geometry of the active window relative to and clamped to the output.

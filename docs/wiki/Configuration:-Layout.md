@@ -147,6 +147,9 @@ layout {
 
 <sup>Since: 25.01</sup>
 
+> [!NOTE]
+> This option has no effect now that every monitor always has exactly two workspaces: workspace 1 for floating windows and workspace 2 for tiled windows.
+
 If set, cyri will always add an empty workspace at the very start, in addition to the empty workspace at the very end.
 
 ```kdl

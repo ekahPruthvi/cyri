@@ -3,6 +3,14 @@
 <sup>Since: 25.01</sup>
 
 Floating windows in cyri always show on top of the tiled windows in the same column.
+
+> [!NOTE]
+> Each monitor has two fixed workspaces. Workspace 1 holds floating windows and workspace 2 holds tiled windows.
+> New floating windows open in workspace 1, and new tiled windows open in workspace 2.
+> Switching a window between floating and tiled moves it to the matching workspace.
+> Dialogs with a parent window open in the parent's workspace.
+> Fullscreen works on windows in either workspace.
+
 Each workspace/monitor has its own floating layout, just like each workspace/monitor has its own tiling layout.
 
 <sup>Since: next release</sup> Floating windows live in an invisible fullscreen-width column at the right end of the scrolling strip, after all tiled columns.

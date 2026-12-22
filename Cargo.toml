@@ -6,9 +6,9 @@ members = [
 ]
 
 [workspace.package]
-version = "26.4.0"
-description = "A scrollable-tiling Wayland compositor"
-authors = ["Ivan Molodetskikh <yalterz@gmail.com>"]
+version = "26.5.1"
+description = "fork of niri for cynageOS"
+authors = ["Ivan Molodetskikh <yalterz@gmail.com>", "ekahPruthvi <ekahpdp@gmail.com>"]
 license = "GPL-3.0-or-later"
 edition = "2021"
 repository = "https://github.com/ekahPruthvi/cyri"
@@ -85,8 +85,8 @@ keyframe = { version = "1.1.1", default-features = false }
 libc = "0.2.189"
 libdisplay-info = "0.3.0"
 log = { version = "0.4", features = ["max_level_trace", "release_max_level_debug"] }
-cyri-config = { version = "26.4.0", path = "cyri-config" }
-cyri-ipc = { version = "26.4.0", path = "cyri-ipc", features = ["clap"] }
+cyri-config = { version = "26.5.1", path = "cyri-config" }
+cyri-ipc = { version = "26.5.1", path = "cyri-ipc", features = ["clap"] }
 ordered-float = "5"
 pango = { version = "0.21.5", features = ["v1_44"] }
 pangocairo = "0.21.5"
@@ -178,7 +178,7 @@ similar.opt-level = 3
 png.opt-level = 3
 
 [package.metadata.generate-rpm]
-version = "26.04"
+version = "26.05.1"
 assets = [
     { source = "target/release/cyri", dest = "/usr/bin/", mode = "755" },
     { source = "resources/cyri-session", dest = "/usr/bin/", mode = "755" },

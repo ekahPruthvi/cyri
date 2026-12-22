@@ -3,6 +3,10 @@
 <sup>Since: 25.05</sup>
 
 The Overview is a zoomed-out view of your workspaces and windows.
+
+> [!NOTE]
+> Each monitor has two fixed workspaces: workspace 1 for floating windows and workspace 2 for tiled windows.
+> Dragging a window to a new workspace now places floating windows in workspace 1 and tiled windows in workspace 2.
 It lets you see what's going on at a glance, navigate, and drag windows around.
 
 <video controls src="https://github.com/user-attachments/assets/379a5d1f-acdb-4c11-b36c-e85fd91f0995">

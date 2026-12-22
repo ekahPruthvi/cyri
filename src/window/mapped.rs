@@ -1488,6 +1488,10 @@ impl LayoutElement for Mapped {
         self.toplevel().parent().as_ref() == Some(parent.toplevel().wl_surface())
     }
 
+    fn parent_wl_surface(&self) -> Option<WlSurface> {
+        self.toplevel().parent()
+    }
+
     fn refresh(&self) {
         self.window.refresh();
     }

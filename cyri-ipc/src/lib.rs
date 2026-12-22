@@ -41,7 +41,7 @@
 //!
 //! ```toml
 //! [dependencies]
-//! cyri-ipc = "=26.4.0"
+//! cyri-ipc = "=26.5.1"
 //! ```
 //!
 //! ## Features
