@@ -1,22 +1,22 @@
 precision highp float;
 
 #if defined(DEBUG_FLAGS)
-uniform float niri_tint;
+uniform float cyri_tint;
 #endif
 
-varying vec2 niri_v_coords;
-uniform vec2 niri_size;
+varying vec2 cyri_v_coords;
+uniform vec2 cyri_size;
 
-uniform mat3 niri_input_to_geo;
-uniform vec2 niri_geo_size;
+uniform mat3 cyri_input_to_geo;
+uniform vec2 cyri_geo_size;
 
-uniform sampler2D niri_tex;
-uniform mat3 niri_geo_to_tex;
+uniform sampler2D cyri_tex;
+uniform mat3 cyri_geo_to_tex;
 
-uniform float niri_progress;
-uniform float niri_clamped_progress;
-uniform float niri_random_seed;
+uniform float cyri_progress;
+uniform float cyri_clamped_progress;
+uniform float cyri_random_seed;
 
-uniform float niri_alpha;
-uniform float niri_scale;
+uniform float cyri_alpha;
+uniform float cyri_scale;
 

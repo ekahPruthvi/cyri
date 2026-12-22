@@ -5,7 +5,7 @@ use std::sync::{Arc, Mutex, OnceLock};
 
 use anyhow::Context as _;
 use futures_util::StreamExt as _;
-use niri_config::{Action, Bind, BoundAction, Key, Trigger};
+use cyri_config::{Action, Bind, BoundAction, Key, Trigger};
 use serde::Deserialize;
 use smithay::backend::input::InputTime;
 use smithay::wayland::xdg_activation::XdgActivationState;
@@ -166,7 +166,7 @@ impl GlobalShortcutsPortalBinds {
 
 #[derive(Clone)]
 pub struct Shell {
-    to_niri: calloop::channel::Sender<ShellToNiri>,
+    to_cyri: calloop::channel::Sender<ShellToCyri>,
     iface: Arc<OnceLock<InterfaceRef<Shell>>>,
     data: Arc<Mutex<Data>>,
 }
@@ -179,7 +179,7 @@ pub struct Data {
     clients: HashMap<OwnedUniqueName, Vec<ActionId>>,
 }
 
-pub enum ShellToNiri {
+pub enum ShellToCyri {
     GrabAccelerators {
         accelerators: Vec<AcceleratorGrab>,
         results: async_channel::Sender<Vec<ActionId>>,
@@ -200,7 +200,7 @@ pub struct AcceleratorGrab {
     /// enum.
     ///
     /// This requests where a given bind wants to run (e.g., in the lock screen, in the overview
-    /// mode). These don't apply to niri.
+    /// mode). These don't apply to cyri.
     _mode_flags: u32,
     /// A bitflag of Gnome's
     /// [MetaKeyBindingFlags](https://gitlab.gnome.org/GNOME/mutter/-/blob/79b73fa28eabb81d3d8c67340f9e96b4503ab693/src/meta/prefs.h#L442)
@@ -251,18 +251,18 @@ impl Shell {
 
         let (tx, rx) = async_channel::bounded(1);
 
-        if let Err(err) = self.to_niri.send(ShellToNiri::GrabAccelerators {
+        if let Err(err) = self.to_cyri.send(ShellToCyri::GrabAccelerators {
             accelerators,
             results: tx,
         }) {
-            warn!("error sending grab accelerators message to niri: {err:?}");
+            warn!("error sending grab accelerators message to cyri: {err:?}");
             return Err(fdo::Error::Failed("internal error".to_owned()));
         }
 
         let actions = match rx.recv().await {
             Ok(actions) => actions,
             Err(err) => {
-                warn!("error receiving message from niri: {err:?}");
+                warn!("error receiving message from cyri: {err:?}");
                 return Err(fdo::Error::Failed("internal error".to_owned()));
             }
         };
@@ -280,11 +280,11 @@ impl Shell {
         if gone {
             // The client had disconnected. Remove the binds.
             let (tx, rx) = async_channel::bounded(1);
-            let ungrab = ShellToNiri::UngrabAccelerators {
+            let ungrab = ShellToCyri::UngrabAccelerators {
                 actions,
                 result: tx,
             };
-            if self.to_niri.send(ungrab).is_ok() {
+            if self.to_cyri.send(ungrab).is_ok() {
                 let _ = rx.recv().await;
             }
             // Doesn't really matter now.
@@ -328,16 +328,16 @@ impl Shell {
 
         let (tx, rx) = async_channel::bounded(1);
 
-        if let Err(err) = self.to_niri.send(ShellToNiri::UngrabAccelerators {
+        if let Err(err) = self.to_cyri.send(ShellToCyri::UngrabAccelerators {
             actions,
             result: tx,
         }) {
-            warn!("error sending ungrab accelerators message to niri: {err:?}");
+            warn!("error sending ungrab accelerators message to cyri: {err:?}");
             return Err(fdo::Error::Failed("internal error".to_owned()));
         }
 
         rx.recv().await.map_err(|err| {
-            warn!("error receiving message from niri: {err:?}");
+            warn!("error receiving message from cyri: {err:?}");
             fdo::Error::Failed("internal error".to_owned())
         })
     }
@@ -358,9 +358,9 @@ impl Shell {
 }
 
 impl Shell {
-    pub fn new(to_niri: calloop::channel::Sender<ShellToNiri>) -> Self {
+    pub fn new(to_cyri: calloop::channel::Sender<ShellToCyri>) -> Self {
         Self {
-            to_niri,
+            to_cyri,
             iface: Arc::new(OnceLock::new()),
             data: Arc::new(Mutex::new(Data::default())),
         }
@@ -494,11 +494,11 @@ async fn monitor_disappeared_clients(conn: &zbus::Connection, shell: Shell) -> a
             };
             if let Some(actions) = actions {
                 let (tx, rx) = async_channel::bounded(1);
-                let ungrab = ShellToNiri::UngrabAccelerators {
+                let ungrab = ShellToCyri::UngrabAccelerators {
                     actions,
                     result: tx,
                 };
-                if shell.to_niri.send(ungrab).is_ok() {
+                if shell.to_cyri.send(ungrab).is_ok() {
                     let _ = rx.recv().await;
                 }
             }
@@ -604,7 +604,7 @@ fn convert_gnome_modifiers(input: &str) -> Result<Cow<'_, str>, &str> {
 
 #[cfg(test)]
 mod tests {
-    use niri_config::{ModKey, Modifiers, Trigger};
+    use cyri_config::{ModKey, Modifiers, Trigger};
     use smithay::input::keyboard::Keysym;
 
     use super::*;

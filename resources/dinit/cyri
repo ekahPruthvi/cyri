@@ -1,0 +1,7 @@
+type               = process
+command            = cyri --session
+restart            = false
+working-dir        = $HOME
+ready-notification = pipevar:NOTIFY_FD
+logfile            = $HOME/.local/share/cyri/cyri.log
+depends-on:        dbus

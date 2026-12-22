@@ -28,8 +28,8 @@ Valid modifiers are:
 - `ISO_Level5_Shift`: can be used with an xkb lv5 option like `lv5:caps_switch`;
 - `Mod`.
 
-`Mod` is a special modifier that is equal to `Super` when running niri on a TTY, and to `Alt` when running niri as a nested winit window.
-This way, you can test niri in a window without causing too many conflicts with the host compositor's key bindings.
+`Mod` is a special modifier that is equal to `Super` when running cyri on a TTY, and to `Alt` when running cyri as a nested winit window.
+This way, you can test cyri in a window without causing too many conflicts with the host compositor's key bindings.
 For this reason, most of the default keys use the `Mod` modifier.
 
 Specific left or right modifier keys like `Alt_L` or `Alt_R` can be used as triggers, but not as modifiers:
@@ -93,7 +93,7 @@ binds {
 > As another example, if you've configured the French [BÉPO](https://en.wikipedia.org/wiki/B%C3%89PO) XKB layout, your <kbd>&lt;</kbd> is on <kbd>AltGr</kbd> + <kbd>«</kbd>.
 > <kbd>AltGr</kbd> is `ISO_Level3_Shift`, or equivalently `Mod5`, so to bind it, you spell out something like `Mod+Mod5+Less` or `Mod+Mod5+guillemotleft`.
 >
-> When resolving ASCII (latin) keys, niri will search for the *first* configured XKB layout that has the ASCII key.
+> When resolving ASCII (latin) keys, cyri will search for the *first* configured XKB layout that has the ASCII key.
 > So for example with US Colemak and RU layouts configured, US Colemak will be used for ASCII binds.
 >
 > Keys from the current layout have priority though.
@@ -229,7 +229,7 @@ binds {
 Similarly, you can bind touchpad scroll "ticks".
 Touchpad scrolling is continuous, so for these binds it is split into discrete intervals based on distance travelled.
 
-These binds are also affected by touchpad's `natural-scroll`, so these example binds are "inverted", since niri has `natural-scroll` enabled for touchpads by default.
+These binds are also affected by touchpad's `natural-scroll`, so these example binds are "inverted", since cyri has `natural-scroll` enabled for touchpads by default.
 
 ```kdl
 binds {
@@ -239,10 +239,10 @@ binds {
 ```
 
 Both mouse wheel and touchpad scroll binds will prevent applications from receiving any scroll events when their modifiers are held down.
-For example, if you have a `Mod+WheelScrollDown` bind, then while holding `Mod`, all mouse wheel scrolling will be consumed by niri.
+For example, if you have a `Mod+WheelScrollDown` bind, then while holding `Mod`, all mouse wheel scrolling will be consumed by cyri.
 
-<sup>Since: next release</sup> Mouse wheel bindings are consumed by niri per axis.
-If you bind just `Mod+WheelScrollDown` and hold `Mod`, niri will consume vertical scrolling, but not horizontal scrolling.
+<sup>Since: next release</sup> Mouse wheel bindings are consumed by cyri per axis.
+If you bind just `Mod+WheelScrollDown` and hold `Mod`, cyri will consume vertical scrolling, but not horizontal scrolling.
 
 ### Mouse Click Bindings
 
@@ -303,9 +303,9 @@ binds {
 
 > [!TIP]
 > When multiple key combinations are bound to the same action:
-> - If any of the binds has a custom hotkey overlay title, niri will show that bind.
-> - Otherwise, if any of the binds has a null title, niri will hide the bind.
-> - Otherwise, niri will show the first key combination.
+> - If any of the binds has a custom hotkey overlay title, cyri will show that bind.
+> - Otherwise, if any of the binds has a null title, cyri will hide the bind.
+> - Otherwise, cyri will show the first key combination.
 
 Custom titles support [Pango markup](https://docs.gtk.org/Pango/pango_markup.html):
 
@@ -319,8 +319,8 @@ binds {
 
 ### Actions
 
-Every action that you can bind is also available for programmatic invocation via `niri msg action`.
-Run `niri msg action` to get a full list of actions along with their short descriptions.
+Every action that you can bind is also available for programmatic invocation via `cyri msg action`.
+Run `cyri msg action` to get a full list of actions along with their short descriptions.
 
 Here are a few actions that benefit from more explanation.
 
@@ -354,7 +354,7 @@ binds {
 > }
 > ```
 
-For `spawn`, niri *does not* use a shell to run commands, which means that you need to manually separate arguments.
+For `spawn`, cyri *does not* use a shell to run commands, which means that you need to manually separate arguments.
 See [`spawn-sh`](#spawn-sh) below for an action that uses a shell.
 
 ```kdl
@@ -389,7 +389,7 @@ binds {
 }
 ```
 
-As a special case, niri will expand `~` to the home directory *only* at the beginning of the program name.
+As a special case, cyri will expand `~` to the home directory *only* at the beginning of the program name.
 
 ```kdl
 binds {
@@ -431,7 +431,7 @@ If you want a different shell, write it out using `spawn`, e.g. `spawn "fish" "-
 
 #### `quit`
 
-Exit niri after showing a confirmation dialog to avoid accidentally triggering it.
+Exit cyri after showing a confirmation dialog to avoid accidentally triggering it.
 
 ```kdl
 binds {
@@ -465,7 +465,7 @@ It makes transitions like this, where windows change their style one by one, loo
 For example, using the GNOME color scheme setting:
 
 ```shell
-niri msg action do-screen-transition
+cyri msg action do-screen-transition
 dconf write /org/gnome/desktop/interface/color-scheme "\"prefer-dark\""
 ```
 
@@ -481,7 +481,7 @@ binds {
 Or, in scripts:
 
 ```shell
-niri msg action do-screen-transition --delay-ms 100
+cyri msg action do-screen-transition --delay-ms 100
 ```
 
 #### `toggle-window-rule-opacity`
@@ -541,7 +541,7 @@ binds {
 }
 ```
 
-<sup>Since: next release</sup> You can disable the notification that niri sends after capturing a screenshot with the `send-notification=false` property.
+<sup>Since: next release</sup> You can disable the notification that cyri sends after capturing a screenshot with the `send-notification=false` property.
 
 ```kdl
 binds {
@@ -554,7 +554,7 @@ binds {
 
 <sup>Since: 25.02</sup>
 
-Applications such as remote-desktop clients and software KVM switches may request that niri stops processing its keyboard shortcuts so that they may, for example, forward the key presses as-is to a remote machine.
+Applications such as remote-desktop clients and software KVM switches may request that cyri stops processing its keyboard shortcuts so that they may, for example, forward the key presses as-is to a remote machine.
 `toggle-keyboard-shortcuts-inhibit` is an escape hatch that toggles the inhibitor.
 It's a good idea to bind it, so a buggy application can't hold your session hostage.
 
@@ -565,7 +565,7 @@ binds {
 ```
 
 You can also make certain binds ignore inhibiting with the `allow-inhibiting=false` property.
-They will always be handled by niri and never passed to the window.
+They will always be handled by cyri and never passed to the window.
 
 ```kdl
 binds {
@@ -588,7 +588,7 @@ binds {
 ```
 
 The toggle state is combined with the [`off` setting](./Configuration:-Input.md#pointing-devices) in the config: both the config and the toggle must allow the touchpad for it to be enabled.
-The toggle state resets when niri restarts, and applies to newly hot-plugged touchpads.
+The toggle state resets when cyri restarts, and applies to newly hot-plugged touchpads.
 
 #### `move-column-to-new-workspace-below`, `move-column-to-new-workspace-above`, `move-window-to-new-workspace-below`, `move-window-to-new-workspace-above`
 
@@ -615,7 +615,7 @@ Switch to a different workspace on the focused monitor.
 
 You can pass a workspace index or [name](./Configuration:-Named-Workspaces.md) to `focus-workspace`.
 
-<sup>Since: next release</sup> You can switch instantly using the `skip-animation=true` property (or `--skip-animation` in `niri msg action`).
+<sup>Since: next release</sup> You can switch instantly using the `skip-animation=true` property (or `--skip-animation` in `cyri msg action`).
 
 ```kdl
 binds {

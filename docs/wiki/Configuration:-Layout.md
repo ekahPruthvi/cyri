@@ -135,7 +135,7 @@ layout {
 
 <sup>Since: 0.1.9</sup>
 
-If set, niri will always center a single column on a workspace, regardless of the `center-focused-column` option.
+If set, cyri will always center a single column on a workspace, regardless of the `center-focused-column` option.
 
 ```kdl
 layout {
@@ -147,7 +147,7 @@ layout {
 
 <sup>Since: 25.01</sup>
 
-If set, niri will always add an empty workspace at the very start, in addition to the empty workspace at the very end.
+If set, cyri will always add an empty workspace at the very start, in addition to the empty workspace at the very end.
 
 ```kdl
 layout {
@@ -221,7 +221,7 @@ layout {
 ```
 
 > [!NOTE]
-> `default-column-width {}` causes niri to send a (0, H) size in the initial configure request.
+> `default-column-width {}` causes cyri to send a (0, H) size in the initial configure request.
 >
 > This is a bit [unclearly defined](https://gitlab.freedesktop.org/wayland/wayland-protocols/-/issues/155) in the Wayland protocol, so some clients may misinterpret it.
 > Either way, `default-column-width {}` is most useful for specific windows, in form of a [window rule](./Configuration:-Window-Rules.md#default-column-width) with the same syntax.
@@ -267,7 +267,7 @@ The difference is that the focus ring is drawn only around the active window, wh
 > This is because windows using client-side decorations can have an arbitrary shape.
 >
 > If you don't like that, you should uncomment the [`prefer-no-csd` setting](./Configuration:-Miscellaneous.md#prefer-no-csd) at the top level of the config.
-> Niri will draw focus rings and borders *around* windows that agree to omit their client-side decorations.
+> Cyri will draw focus rings and borders *around* windows that agree to omit their client-side decorations.
 >
 > Alternatively, you can override this behavior with the [`draw-border-with-background` window rule](./Configuration:-Window-Rules.md#draw-border-with-background).
 
@@ -398,12 +398,12 @@ Setting `softness 0` will give you hard shadows.
 For example, `offset x=2 y=2` will move the shadow 2 logical pixels downwards and to the right.
 
 Set `draw-behind-window` to `true` to make shadows draw behind the window rather than just around it.
-Note that niri has no way of knowing about the CSD window corner radius.
+Note that cyri has no way of knowing about the CSD window corner radius.
 It has to assume that windows have square corners, leading to shadow artifacts inside the CSD rounded corners.
 This setting fixes those artifacts.
 
 However, instead you may want to set `prefer-no-csd` and/or `geometry-corner-radius`.
-Then, niri will know the corner radius and draw the shadow correctly, without having to draw it behind the window.
+Then, cyri will know the corner radius and draw the shadow correctly, without having to draw it behind the window.
 These will also remove client-side shadows if the window draws any.
 
 `color` is the shadow color and opacity.
@@ -467,7 +467,7 @@ Tab colors are picked in this order:
 
 1. Colors from the `tab-indicator` window rule, if set.
 1. Colors from the `tab-indicator` layout options, if set (you're here).
-1. If neither are set, niri picks the color matching the window border or focus ring, whichever one is active.
+1. If neither are set, cyri picks the color matching the window border or focus ring, whichever one is active.
 
 ```kdl
 // Make the tab indicator wider and match the window height,
@@ -552,7 +552,7 @@ layout {
 
 <sup>Since: 25.05</sup>
 
-Set the default background color that niri draws for workspaces.
+Set the default background color that cyri draws for workspaces.
 This is visible when you're not using any background tools like swaybg.
 
 ```kdl
@@ -567,7 +567,7 @@ You can also set the color per-output [in the output config](./Configuration:-Ou
 
 <sup>Since: next release</sup>
 
-Set the backdrop color that niri draws behind fullscreen windows.
+Set the backdrop color that cyri draws behind fullscreen windows.
 By default, it is black.
 
 You can set this to `"transparent"`, or just a transparent color, to enable transparency for fullscreen windows.

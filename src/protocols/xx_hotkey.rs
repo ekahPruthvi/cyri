@@ -1,6 +1,6 @@
 use std::sync::{Arc, Mutex};
 
-use niri_config::{Action, Bind, BoundAction, Key, Modifiers, Trigger};
+use cyri_config::{Action, Bind, BoundAction, Key, Modifiers, Trigger};
 use smithay::input::keyboard::{keysyms, Keysym};
 use smithay::reexports::wayland_server::backend::ClientId;
 use smithay::reexports::wayland_server::{
@@ -12,7 +12,7 @@ use xx_hotkey_manager_v1::XxHotkeyManagerV1;
 use xx_hotkey_v1::XxHotkeyV1;
 
 use super::raw::xx_hotkey::v1::server::{xx_hotkey_manager_v1, xx_hotkey_v1};
-use crate::niri::ClientState;
+use crate::cyri::ClientState;
 
 const VERSION: u32 = 1;
 
@@ -24,8 +24,8 @@ const BTN_EXTRA: u32 = 0x114;
 const BTN_FORWARD: u32 = 0x115;
 const BTN_BACK: u32 = 0x116;
 
-const ALREADY_BOUND_MESSAGE: &str = "This shortcut is already bound by niri";
-const REVOKED_MESSAGE: &str = "This shortcut is now bound by niri";
+const ALREADY_BOUND_MESSAGE: &str = "This shortcut is already bound by cyri";
+const REVOKED_MESSAGE: &str = "This shortcut is now bound by cyri";
 
 pub struct XxHotkeyManagerState {
     hotkeys: Vec<Hotkey>,

@@ -1,5 +1,5 @@
 use insta::assert_snapshot;
-use niri_config::Config;
+use cyri_config::Config;
 use smithay::backend::input::{InputEvent, InputTime, KeyState};
 use smithay::reexports::wayland_protocols_wlr::layer_shell::v1::client::zwlr_layer_shell_v1::Layer;
 use smithay::reexports::wayland_protocols_wlr::layer_shell::v1::client::zwlr_layer_surface_v1::{
@@ -397,7 +397,7 @@ fn focus_on_type_in_overview() {
     let id = f.add_client();
 
     // Open the overview.
-    f.niri().layout.toggle_overview();
+    f.cyri().layout.toggle_overview();
 
     // Spawn a None->OnDemand layer surface (no automatic keyboard focus).
     let layer = f.client(id).create_layer(None, Layer::Overlay, "");
@@ -426,9 +426,9 @@ fn focus_on_type_in_overview() {
     assert_snapshot!(f.client(id).state.format_recent_keyboard_events(&surface), @"");
 
     let event = |f: &mut Fixture, key: &str, down: bool| {
-        let state = f.niri_state();
+        let state = f.cyri_state();
 
-        let keyboard = state.niri.seat.get_keyboard().unwrap();
+        let keyboard = state.cyri.seat.get_keyboard().unwrap();
         let code = keyboard.with_xkb_state(state, |xkb| {
             let xkb = xkb.xkb().lock().unwrap();
             let keymap = unsafe { xkb.keymap() };
@@ -446,7 +446,7 @@ fn focus_on_type_in_overview() {
                 time: InputTime::from_micros(0),
                 code,
                 state: key_state,
-                count: 1, // niri doesn't use this
+                count: 1, // cyri doesn't use this
             },
         });
     };

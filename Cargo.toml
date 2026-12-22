@@ -1,8 +1,8 @@
 [workspace]
 members = [
-    "niri-config",
-    "niri-ipc",
-    "niri-visual-tests",
+    "cyri-config",
+    "cyri-ipc",
+    "cyri-visual-tests",
 ]
 
 [workspace.package]
@@ -11,7 +11,7 @@ description = "A scrollable-tiling Wayland compositor"
 authors = ["Ivan Molodetskikh <yalterz@gmail.com>"]
 license = "GPL-3.0-or-later"
 edition = "2021"
-repository = "https://github.com/niri-wm/niri"
+repository = "https://github.com/ekahPruthvi/cyri"
 rust-version = "1.88"
 
 [workspace.lints.clippy]
@@ -47,7 +47,7 @@ rev = "ac5991ed2ac4280bf2af99003f21279dc7a9275f"
 # path = "../smithay/smithay-drm-extras"
 
 [package]
-name = "niri"
+name = "cyri"
 version.workspace = true
 description.workspace = true
 authors.workspace = true
@@ -85,8 +85,8 @@ keyframe = { version = "1.1.1", default-features = false }
 libc = "0.2.189"
 libdisplay-info = "0.3.0"
 log = { version = "0.4", features = ["max_level_trace", "release_max_level_debug"] }
-niri-config = { version = "26.4.0", path = "niri-config" }
-niri-ipc = { version = "26.4.0", path = "niri-ipc", features = ["clap"] }
+cyri-config = { version = "26.4.0", path = "cyri-config" }
+cyri-ipc = { version = "26.4.0", path = "cyri-ipc", features = ["clap"] }
 ordered-float = "5"
 pango = { version = "0.21.5", features = ["v1_44"] }
 pangocairo = "0.21.5"
@@ -168,7 +168,7 @@ debug = "line-tables-only"
 overflow-checks = true
 lto = "thin"
 
-[profile.release.package.niri-config]
+[profile.release.package.cyri-config]
 # knuffel with chomsky generates a metric ton of debuginfo.
 debug = false
 
@@ -180,15 +180,15 @@ png.opt-level = 3
 [package.metadata.generate-rpm]
 version = "26.04"
 assets = [
-    { source = "target/release/niri", dest = "/usr/bin/", mode = "755" },
-    { source = "resources/niri-session", dest = "/usr/bin/", mode = "755" },
-    { source = "resources/niri.desktop", dest = "/usr/share/wayland-sessions/", mode = "644" },
-    { source = "resources/niri-portals.conf", dest = "/usr/share/xdg-desktop-portal/", mode = "644" },
-    { source = "resources/niri.service", dest = "/usr/lib/systemd/user/", mode = "644" },
-    { source = "resources/niri-shutdown.target", dest = "/usr/lib/systemd/user/", mode = "644" },
-    { source = "resources/rs.bxt.niri.desktop", dest = "/usr/share/applications/rs.bxt.niri.desktop", mode = "644" },
-    { source = "resources/niri.png", dest = "/usr/share/icons/hicolor/256x256/apps/niri.png", mode = "644" },
-    { source = "resources/niri.svg", dest = "/usr/share/icons/hicolor/scalable/apps/niri.svg", mode = "644" },
+    { source = "target/release/cyri", dest = "/usr/bin/", mode = "755" },
+    { source = "resources/cyri-session", dest = "/usr/bin/", mode = "755" },
+    { source = "resources/cyri.desktop", dest = "/usr/share/wayland-sessions/", mode = "644" },
+    { source = "resources/cyri-portals.conf", dest = "/usr/share/xdg-desktop-portal/", mode = "644" },
+    { source = "resources/cyri.service", dest = "/usr/lib/systemd/user/", mode = "644" },
+    { source = "resources/cyri-shutdown.target", dest = "/usr/lib/systemd/user/", mode = "644" },
+    { source = "resources/rs.bxt.cyri.desktop", dest = "/usr/share/applications/rs.bxt.cyri.desktop", mode = "644" },
+    { source = "resources/cyri.png", dest = "/usr/share/icons/hicolor/256x256/apps/cyri.png", mode = "644" },
+    { source = "resources/cyri.svg", dest = "/usr/share/icons/hicolor/scalable/apps/cyri.svg", mode = "644" },
 ]
 [package.metadata.generate-rpm.requires]
 alacritty = "*"
@@ -197,13 +197,13 @@ fuzzel = "*"
 [package.metadata.deb]
 depends = "alacritty, fuzzel"
 assets = [
-    ["target/release/niri", "usr/bin/", "755"],
-    ["resources/niri-session", "usr/bin/", "755"],
-    ["resources/niri.desktop", "/usr/share/wayland-sessions/", "644"],
-    ["resources/niri-portals.conf", "/usr/share/xdg-desktop-portal/", "644"],
-    ["resources/niri.service", "/usr/lib/systemd/user/", "644"],
-    ["resources/niri-shutdown.target", "/usr/lib/systemd/user/", "644"],
-    ["resources/rs.bxt.niri.desktop", "usr/share/applications/rs.bxt.niri.desktop", "644"],
-    ["resources/niri.png", "usr/share/icons/hicolor/256x256/apps/niri.png", "644"],
-    ["resources/niri.svg", "usr/share/icons/hicolor/scalable/apps/niri.svg", "644"],
+    ["target/release/cyri", "usr/bin/", "755"],
+    ["resources/cyri-session", "usr/bin/", "755"],
+    ["resources/cyri.desktop", "/usr/share/wayland-sessions/", "644"],
+    ["resources/cyri-portals.conf", "/usr/share/xdg-desktop-portal/", "644"],
+    ["resources/cyri.service", "/usr/lib/systemd/user/", "644"],
+    ["resources/cyri-shutdown.target", "/usr/lib/systemd/user/", "644"],
+    ["resources/rs.bxt.cyri.desktop", "usr/share/applications/rs.bxt.cyri.desktop", "644"],
+    ["resources/cyri.png", "usr/share/icons/hicolor/256x256/apps/cyri.png", "644"],
+    ["resources/cyri.svg", "usr/share/icons/hicolor/scalable/apps/cyri.svg", "644"],
 ]

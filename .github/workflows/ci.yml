@@ -36,10 +36,10 @@ jobs:
       - uses: Swatinem/rust-cache@v2
 
       - name: Build tests
-        run: cargo test --no-run --all --exclude niri-visual-tests
+        run: cargo test --no-run --all --exclude cyri-visual-tests
 
       - name: Test
-        run: cargo test --all --exclude niri-visual-tests -- --nocapture
+        run: cargo test --all --exclude cyri-visual-tests -- --nocapture
 
   build:
     strategy:
@@ -135,10 +135,10 @@ jobs:
       - uses: Swatinem/rust-cache@v2
 
       - name: Build tests
-        run: cargo test --no-run --all --exclude niri-visual-tests --release
+        run: cargo test --no-run --all --exclude cyri-visual-tests --release
 
       - name: Test
-        run: cargo test --all --exclude niri-visual-tests --release
+        run: cargo test --all --exclude cyri-visual-tests --release
 
   visual-tests:
     strategy:
@@ -162,7 +162,7 @@ jobs:
       - uses: Swatinem/rust-cache@v2
 
       - name: Build
-        run: cargo build --package niri-visual-tests
+        run: cargo build --package cyri-visual-tests
 
   msrv:
     strategy:
@@ -330,7 +330,7 @@ jobs:
         continue-on-error: true
 
   publish-wiki:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'niri-wm/niri'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'ekahPruthvi/cyri'
     needs:
       - publish-docs
     permissions:
@@ -347,7 +347,7 @@ jobs:
           path: docs/wiki/
 
   build-docs:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'niri-wm/niri'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'ekahPruthvi/cyri'
     needs:
       - test
     runs-on: ubuntu-24.04
@@ -366,17 +366,17 @@ jobs:
         run: uv sync --locked --all-extras --dev
         working-directory: docs/
 
-      - name: Generate niri documentation
+      - name: Generate cyri documentation
         run: uv run mkdocs build
         working-directory: docs/
 
       - uses: dtolnay/rust-toolchain@stable
 
       - name: Generate rustdoc documentation
-        run: cargo doc --no-deps -p niri-ipc
+        run: cargo doc --no-deps -p cyri-ipc
 
       - run: |
-          mkdir -p publish/niri_ipc
+          mkdir -p publish/cyri_ipc
           cp -r ./target/doc/* ./publish/
           cp -r ./docs/site/* ./publish/
 

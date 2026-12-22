@@ -9,12 +9,12 @@ use smithay::wayland::shell::wlr_layer::{
 use smithay::wayland::shell::xdg::PopupSurface;
 
 use crate::layer::{MappedLayer, ResolvedLayerRules};
-use crate::niri::State;
+use crate::cyri::State;
 use crate::utils::{is_mapped, output_size, send_scale_transform};
 
 impl WlrLayerShellHandler for State {
     fn shell_state(&mut self) -> &mut WlrLayerShellState {
-        &mut self.niri.layer_shell_state
+        &mut self.cyri.layer_shell_state
     }
 
     fn new_layer_surface(
@@ -25,9 +25,9 @@ impl WlrLayerShellHandler for State {
         namespace: String,
     ) {
         let output = if let Some(wl_output) = &wl_output {
-            self.niri.output_from_resource(wl_output)
+            self.cyri.output_from_resource(wl_output)
         } else {
-            self.niri.layout.active_output().cloned()
+            self.cyri.layout.active_output().cloned()
         };
         let Some(output) = output else {
             warn!("no output for new layer surface, closing");
@@ -36,7 +36,7 @@ impl WlrLayerShellHandler for State {
         };
 
         let wl_surface = surface.wl_surface().clone();
-        let is_new = self.niri.unmapped_layer_surfaces.insert(wl_surface);
+        let is_new = self.cyri.unmapped_layer_surfaces.insert(wl_surface);
         assert!(is_new);
 
         let mut map = layer_map_for_output(&output);
@@ -46,10 +46,10 @@ impl WlrLayerShellHandler for State {
 
     fn layer_destroyed(&mut self, surface: WlrLayerSurface) {
         let wl_surface = surface.wl_surface();
-        self.niri.unmapped_layer_surfaces.remove(wl_surface);
+        self.cyri.unmapped_layer_surfaces.remove(wl_surface);
 
         let output = if let Some((output, mut map, layer)) =
-            self.niri.layout.outputs().find_map(|o| {
+            self.cyri.layout.outputs().find_map(|o| {
                 let map = layer_map_for_output(o);
                 let layer = map
                     .layers()
@@ -58,19 +58,19 @@ impl WlrLayerShellHandler for State {
                 layer.map(|layer| (o.clone(), map, layer))
             }) {
             map.unmap_layer(&layer);
-            self.niri.mapped_layer_surfaces.remove(&layer);
+            self.cyri.mapped_layer_surfaces.remove(&layer);
             Some(output)
         } else {
             // This might be a previously-mapped layer that got destroyed after its output.
             // The Output object and its layer map may still be alive for a bit, but inert.
-            self.niri
+            self.cyri
                 .mapped_layer_surfaces
                 .retain(|l, _| *l.layer_surface() != surface);
 
             None
         };
         if let Some(output) = output {
-            self.niri.output_resized(&output);
+            self.cyri.output_resized(&output);
         }
     }
 
@@ -87,7 +87,7 @@ impl State {
         }
 
         let output = self
-            .niri
+            .cyri
             .layout
             .outputs()
             .find(|o| {
@@ -102,7 +102,7 @@ impl State {
 
         if surface != &root_surface {
             // This is an unsync layer-shell subsurface.
-            self.niri.queue_redraw(&output);
+            self.cyri.queue_redraw(&output);
             return true;
         }
 
@@ -117,14 +117,14 @@ impl State {
             .unwrap();
 
         if is_mapped(surface) {
-            let was_unmapped = self.niri.unmapped_layer_surfaces.remove(surface);
+            let was_unmapped = self.cyri.unmapped_layer_surfaces.remove(surface);
 
             // Resolve rules for newly mapped layer surfaces.
             if was_unmapped {
-                let config = self.niri.config.borrow();
+                let config = self.cyri.config.borrow();
 
                 let rules = &config.layer_rules;
-                let rules = ResolvedLayerRules::compute(rules, layer, self.niri.is_at_startup);
+                let rules = ResolvedLayerRules::compute(rules, layer, self.cyri.is_at_startup);
 
                 let output_size = output_size(&output);
                 let scale = output.current_scale().fractional_scale();
@@ -136,12 +136,12 @@ impl State {
                     rules,
                     output_size,
                     scale,
-                    self.niri.clock.clone(),
+                    self.cyri.clock.clone(),
                     &config,
                 );
 
                 let prev = self
-                    .niri
+                    .cyri
                     .mapped_layer_surfaces
                     .insert(layer.clone(), mapped);
                 if prev.is_some() {
@@ -149,12 +149,12 @@ impl State {
                 }
             } else {
                 // The surface remains mapped.
-                if let Some(mapped) = self.niri.mapped_layer_surfaces.get_mut(layer) {
+                if let Some(mapped) = self.cyri.mapped_layer_surfaces.get_mut(layer) {
                     // Check if the layer changed.
                     if mapped.take_recompute_rules_on_commit() {
-                        let config = self.niri.config.borrow();
+                        let config = self.cyri.config.borrow();
                         if mapped
-                            .recompute_layer_rules(&config.layer_rules, self.niri.is_at_startup)
+                            .recompute_layer_rules(&config.layer_rules, self.cyri.is_at_startup)
                         {
                             mapped.update_config(&config);
                         }
@@ -182,7 +182,7 @@ impl State {
                 // I guess it'd make sense to check that no higher-layer on-demand surface
                 // has focus, but Smithay's Layer doesn't implement Ord so this would be a
                 // little annoying.
-                self.niri.layer_shell_on_demand_focus = Some(layer.clone());
+                self.cyri.layer_shell_on_demand_focus = Some(layer.clone());
             }
 
             // If a mapped surface switches from on-demand to none, drop its focus immediately,
@@ -190,15 +190,15 @@ impl State {
             // cycle, the focus will never get dropped.
             let none = layer.cached_state().keyboard_interactivity
                 == wlr_layer::KeyboardInteractivity::None;
-            if none && self.niri.layer_shell_on_demand_focus.as_ref() == Some(layer) {
-                self.niri.layer_shell_on_demand_focus = None;
+            if none && self.cyri.layer_shell_on_demand_focus.as_ref() == Some(layer) {
+                self.cyri.layer_shell_on_demand_focus = None;
             }
         } else {
             // The surface is unmapped.
-            if self.niri.mapped_layer_surfaces.remove(layer).is_some() {
+            if self.cyri.mapped_layer_surfaces.remove(layer).is_some() {
                 // A mapped surface got unmapped via a null commit. Now it needs to do a new
                 // initial commit again.
-                self.niri.unmapped_layer_surfaces.insert(surface.clone());
+                self.cyri.unmapped_layer_surfaces.insert(surface.clone());
             } else {
                 // An unmapped surface remains unmapped. If we haven't sent an initial configure
                 // yet, we should do so.
@@ -228,7 +228,7 @@ impl State {
         drop(map);
 
         // This will call queue_redraw() inside.
-        self.niri.output_resized(&output);
+        self.cyri.output_resized(&output);
 
         true
     }
@@ -244,7 +244,7 @@ fn add_mapped_layer_pre_commit_hook(layer: &LayerSurface) -> HookId {
         });
 
         if layer_changed {
-            for mapped in state.niri.mapped_layer_surfaces.values_mut() {
+            for mapped in state.cyri.mapped_layer_surfaces.values_mut() {
                 if mapped.surface().wl_surface() == surface {
                     mapped.set_recompute_rules_on_commit();
                     break;

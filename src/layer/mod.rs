@@ -1,6 +1,6 @@
-use niri_config::layer_rule::{LayerRule, Match};
-use niri_config::utils::MergeWith as _;
-use niri_config::{BackgroundEffect, BlockOutFrom, CornerRadius, ResolvedPopupsRules, ShadowRule};
+use cyri_config::layer_rule::{LayerRule, Match};
+use cyri_config::utils::MergeWith as _;
+use cyri_config::{BackgroundEffect, BlockOutFrom, CornerRadius, ResolvedPopupsRules, ShadowRule};
 use smithay::desktop::LayerSurface;
 use smithay::wayland::shell::wlr_layer::Layer;
 
@@ -104,10 +104,10 @@ fn surface_matches(surface: &LayerSurface, m: &Match) -> bool {
 
     if let Some(layer) = m.layer {
         let surface_layer = match surface.layer() {
-            Layer::Background => niri_ipc::Layer::Background,
-            Layer::Bottom => niri_ipc::Layer::Bottom,
-            Layer::Top => niri_ipc::Layer::Top,
-            Layer::Overlay => niri_ipc::Layer::Overlay,
+            Layer::Background => cyri_ipc::Layer::Background,
+            Layer::Bottom => cyri_ipc::Layer::Bottom,
+            Layer::Top => cyri_ipc::Layer::Top,
+            Layer::Overlay => cyri_ipc::Layer::Overlay,
         };
         if layer != surface_layer {
             return false;

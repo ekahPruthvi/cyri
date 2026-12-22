@@ -1,6 +1,6 @@
 # This flake file is community maintained
 {
-  description = "Niri: A scrollable-tiling Wayland compositor.";
+  description = "Cyri: A scrollable-tiling Wayland compositor.";
 
   inputs.nixpkgs.url = "https://channels.nixos.org/nixpkgs-unstable/nixexprs.tar.zst";
 
@@ -11,7 +11,7 @@
     }:
     let
       revision = self.shortRev or self.dirtyShortRev or "unknown";
-      niri-package =
+      cyri-package =
         {
           lib,
           cairo,
@@ -37,15 +37,15 @@
         }:
 
         rustPlatform.buildRustPackage (finalAttrs: {
-          pname = "niri";
+          pname = "cyri";
           version = revision;
 
           src = lib.fileset.toSource {
             root = ./.;
             fileset = lib.fileset.unions [
-              ./niri-config
-              ./niri-ipc
-              ./niri-visual-tests
+              ./cyri-config
+              ./cyri-ipc
+              ./cyri-visual-tests
               ./resources
               ./src
               ./Cargo.toml
@@ -55,9 +55,9 @@
           };
 
           postPatch = ''
-            patchShebangs resources/niri-session
-            substituteInPlace resources/niri.service \
-              --replace-fail 'ExecStart=niri' "ExecStart=$out/bin/niri"
+            patchShebangs resources/cyri-session
+            substituteInPlace resources/cyri.service \
+              --replace-fail 'ExecStart=cyri' "ExecStart=$out/bin/cyri"
           '';
 
           cargoLock = {
@@ -102,7 +102,7 @@
 
           # ever since this commit:
           # https://github.com/niri-wm/niri/commit/771ea1e81557ffe7af9cbdbec161601575b64d81
-          # niri now runs an actual instance of the real compositor (with a mock backend) during tests
+          # cyri now runs an actual instance of the real compositor (with a mock backend) during tests
           # and thus creates a real socket file in the runtime dir.
           # this is fine for our build, we just need to make sure it has a directory to write to.
           preCheck = ''
@@ -117,23 +117,23 @@
 
           postInstall =
             ''
-              installShellCompletion --cmd niri \
-                --bash <($out/bin/niri completions bash) \
-                --fish <($out/bin/niri completions fish) \
-                --nushell <($out/bin/niri completions nushell) \
-                --zsh <($out/bin/niri completions zsh)
+              installShellCompletion --cmd cyri \
+                --bash <($out/bin/cyri completions bash) \
+                --fish <($out/bin/cyri completions fish) \
+                --nushell <($out/bin/cyri completions nushell) \
+                --zsh <($out/bin/cyri completions zsh)
 
-              install -Dm644 resources/niri.desktop -t $out/share/wayland-sessions
-              install -Dm644 resources/niri-portals.conf -t $out/share/xdg-desktop-portal
-              install -Dm644 resources/niri.png -t $out/share/icons/hicolor/256x256/apps
-              install -Dm644 resources/niri.svg -t $out/share/icons/hicolor/scalable/apps
+              install -Dm644 resources/cyri.desktop -t $out/share/wayland-sessions
+              install -Dm644 resources/cyri-portals.conf -t $out/share/xdg-desktop-portal
+              install -Dm644 resources/cyri.png -t $out/share/icons/hicolor/256x256/apps
+              install -Dm644 resources/cyri.svg -t $out/share/icons/hicolor/scalable/apps
             ''
             + lib.optionalString withSystemd ''
-              install -Dm755 resources/niri-session $out/bin/niri-session
-              install -Dm644 resources/niri{.service,-shutdown.target} -t $out/lib/systemd/user
+              install -Dm755 resources/cyri-session $out/bin/cyri-session
+              install -Dm644 resources/cyri{.service,-shutdown.target} -t $out/lib/systemd/user
             '';
 
-          desktopItems = [ "${finalAttrs.src}/resources/rs.bxt.niri.desktop" ];
+          desktopItems = [ "${finalAttrs.src}/resources/rs.bxt.cyri.desktop" ];
 
           env = {
             # Force linking with libEGL and libwayland-client so they end up in RPATH and
@@ -146,18 +146,18 @@
                 "-Wl,--pop-state"
               ]
             );
-            NIRI_BUILD_COMMIT = revision;
+            CYRI_BUILD_COMMIT = revision;
           };
 
           passthru = {
-            providedSessions = [ "niri" ];
+            providedSessions = [ "cyri" ];
           };
 
           meta = {
             description = "Scrollable-tiling Wayland compositor";
-            homepage = "https://github.com/niri-wm/niri";
+            homepage = "https://github.com/ekahPruthvi/cyri";
             license = lib.licenses.gpl3Only;
-            mainProgram = "niri";
+            mainProgram = "cyri";
             platforms = lib.platforms.linux;
           };
         });
@@ -172,7 +172,7 @@
     {
       checks = forAllSystems (system: {
         # We use the debug build here to save a bit of time
-        inherit (self.packages.${system}) niri-debug;
+        inherit (self.packages.${system}) cyri-debug;
       });
 
       devShells = forAllSystems (
@@ -180,7 +180,7 @@
         let
           pkgs = nixpkgsFor.${system};
           rustfmt' = pkgs.rustfmt.override { asNightly = true; };
-          inherit (self.packages.${system}) niri;
+          inherit (self.packages.${system}) cyri;
         in
         {
           default = pkgs.mkShell {
@@ -197,11 +197,11 @@
             nativeBuildInputs = [
               pkgs.rustPlatform.bindgenHook
               pkgs.pkg-config
-              pkgs.wrapGAppsHook4 # For `niri-visual-tests`
+              pkgs.wrapGAppsHook4 # For `cyri-visual-tests`
             ];
 
-            buildInputs = niri.buildInputs ++ [
-              pkgs.libadwaita # For `niri-visual-tests`
+            buildInputs = cyri.buildInputs ++ [
+              pkgs.libadwaita # For `cyri-visual-tests`
             ];
 
             env = {
@@ -210,7 +210,7 @@
               # in the package expression
               #
               # This should only be set with `RUSTFLAGS="$RUSTFLAGS -C your-flags"`
-              RUSTFLAGS = niri.RUSTFLAGS;
+              RUSTFLAGS = cyri.RUSTFLAGS;
             };
           };
         }
@@ -221,17 +221,17 @@
       packages = forAllSystems (
         system:
         let
-          niri = nixpkgsFor.${system}.callPackage niri-package { };
+          cyri = nixpkgsFor.${system}.callPackage cyri-package { };
         in
         {
-          inherit niri;
+          inherit cyri;
 
           # NOTE: This is for development purposes only
           #
           # It is primarily to help with quickly iterating on
           # changes made to the above expression - though it is
-          # also not stripped in order to better debug niri itself
-          niri-debug = niri.overrideAttrs (
+          # also not stripped in order to better debug cyri itself
+          cyri-debug = cyri.overrideAttrs (
             newAttrs: oldAttrs: {
               pname = oldAttrs.pname + "-debug";
 
@@ -242,12 +242,12 @@
             }
           );
 
-          default = niri;
+          default = cyri;
         }
       );
 
       overlays.default = final: _: {
-        niri = final.callPackage niri-package { };
+        cyri = final.callPackage cyri-package { };
       };
     };
 }

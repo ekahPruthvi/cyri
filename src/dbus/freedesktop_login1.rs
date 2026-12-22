@@ -2,17 +2,17 @@ use futures_util::StreamExt;
 use zbus::fdo;
 use zbus::names::InterfaceName;
 
-pub enum Login1ToNiri {
+pub enum Login1ToCyri {
     LidClosedChanged(bool),
     PrepareForSleep(bool),
 }
 
 pub fn start(
-    to_niri: calloop::channel::Sender<Login1ToNiri>,
+    to_cyri: calloop::channel::Sender<Login1ToCyri>,
 ) -> anyhow::Result<zbus::blocking::Connection> {
     let conn = zbus::blocking::Connection::system()?;
 
-    let to_niri_sleep = to_niri.clone();
+    let to_cyri_sleep = to_cyri.clone();
 
     let async_conn = conn.inner().clone();
     let future = async move {
@@ -56,8 +56,8 @@ pub fn start(
             .and_then(|value| bool::try_from(value).ok())
             .unwrap_or_default();
 
-        if let Err(err) = to_niri.send(Login1ToNiri::LidClosedChanged(lid_closed)) {
-            warn!("error sending initial lid state to niri: {err:?}");
+        if let Err(err) = to_cyri.send(Login1ToCyri::LidClosedChanged(lid_closed)) {
+            warn!("error sending initial lid state to cyri: {err:?}");
             return;
         };
 
@@ -91,8 +91,8 @@ pub fn start(
             }
 
             lid_closed = new_lid_closed;
-            if let Err(err) = to_niri.send(Login1ToNiri::LidClosedChanged(lid_closed)) {
-                warn!("error sending message to niri: {err:?}");
+            if let Err(err) = to_cyri.send(Login1ToCyri::LidClosedChanged(lid_closed)) {
+                warn!("error sending message to cyri: {err:?}");
                 return;
             };
         }
@@ -138,8 +138,8 @@ pub fn start(
                 }
             };
 
-            if let Err(err) = to_niri_sleep.send(Login1ToNiri::PrepareForSleep(start)) {
-                warn!("error sending message to niri: {err:?}");
+            if let Err(err) = to_cyri_sleep.send(Login1ToCyri::PrepareForSleep(start)) {
+                warn!("error sending message to cyri: {err:?}");
                 return;
             }
         }

@@ -7,7 +7,7 @@ use std::mem;
 use std::sync::{Arc, Mutex};
 
 use anyhow::Context as _;
-use niri_config::OutputName;
+use cyri_config::OutputName;
 use smithay::backend::allocator::dmabuf::Dmabuf;
 use smithay::backend::drm::DrmNode;
 use smithay::backend::egl::native::EGLSurfacelessDisplay;
@@ -20,7 +20,7 @@ use smithay::utils::Size;
 use smithay::wayland::presentation::Refresh;
 
 use super::{IpcOutputMap, OutputId, RenderResult};
-use crate::niri::{Niri, RedrawState};
+use crate::cyri::{Cyri, RedrawState};
 use crate::render_helpers::{resources, shaders};
 use crate::utils::{get_monotonic_time, logical_output};
 
@@ -37,7 +37,7 @@ impl Headless {
         }
     }
 
-    pub fn init(&mut self, _niri: &mut Niri) {}
+    pub fn init(&mut self, _cyri: &mut Cyri) {}
 
     pub fn add_renderer(&mut self) -> anyhow::Result<()> {
         if self.renderer.is_some() {
@@ -59,9 +59,9 @@ impl Headless {
         Ok(())
     }
 
-    pub fn add_output(&mut self, niri: &mut Niri, n: u8, size: (u16, u16)) {
+    pub fn add_output(&mut self, cyri: &mut Cyri, n: u8, size: (u16, u16)) {
         let connector = format!("headless-{n}");
-        let make = "niri".to_string();
+        let make = "cyri".to_string();
         let model = "headless".to_string();
         let serial = n.to_string();
 
@@ -93,13 +93,13 @@ impl Headless {
         let physical_properties = output.physical_properties();
         self.ipc_outputs.lock().unwrap().insert(
             OutputId::next(),
-            niri_ipc::Output {
+            cyri_ipc::Output {
                 name: output.name(),
                 make: physical_properties.make,
                 model: physical_properties.model,
                 serial: None,
                 physical_size: None,
-                modes: vec![niri_ipc::Mode {
+                modes: vec![cyri_ipc::Mode {
                     width: size.0,
                     height: size.1,
                     refresh_rate: 60_000,
@@ -114,7 +114,7 @@ impl Headless {
             },
         );
 
-        niri.add_output(output, None, false);
+        cyri.add_output(output, None, false);
     }
 
     pub fn seat_name(&self) -> String {
@@ -132,9 +132,9 @@ impl Headless {
         None
     }
 
-    pub fn render(&mut self, niri: &mut Niri, output: &Output) -> RenderResult {
+    pub fn render(&mut self, cyri: &mut Cyri, output: &Output) -> RenderResult {
         let states = RenderElementStates::default();
-        let mut presentation_feedbacks = niri.take_presentation_feedbacks(output, &states);
+        let mut presentation_feedbacks = cyri.take_presentation_feedbacks(output, &states);
         presentation_feedbacks.presented::<_, smithay::utils::Monotonic>(
             get_monotonic_time(),
             Refresh::Unknown,
@@ -142,14 +142,14 @@ impl Headless {
             wp_presentation_feedback::Kind::empty(),
         );
 
-        let output_state = niri.output_state.get_mut(output).unwrap();
+        let output_state = cyri.output_state.get_mut(output).unwrap();
         match mem::replace(&mut output_state.redraw_state, RedrawState::Idle) {
             RedrawState::Idle => unreachable!(),
             RedrawState::Queued => (),
             RedrawState::WaitingForVBlank { .. } => unreachable!(),
             RedrawState::WaitingForEstimatedVBlank(_) => unreachable!(),
             RedrawState::WaitingForEstimatedVBlankAndQueued(token) => {
-                niri.event_loop.remove(token);
+                cyri.event_loop.remove(token);
             }
         }
 

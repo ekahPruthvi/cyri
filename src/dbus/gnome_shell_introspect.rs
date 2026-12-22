@@ -7,15 +7,15 @@ use zbus::{fdo, interface};
 use super::{request_name, Start};
 
 pub struct Introspect {
-    to_niri: calloop::channel::Sender<IntrospectToNiri>,
-    from_niri: async_channel::Receiver<NiriToIntrospect>,
+    to_cyri: calloop::channel::Sender<IntrospectToCyri>,
+    from_cyri: async_channel::Receiver<CyriToIntrospect>,
 }
 
-pub enum IntrospectToNiri {
+pub enum IntrospectToCyri {
     GetWindows,
 }
 
-pub enum NiriToIntrospect {
+pub enum CyriToIntrospect {
     Windows(HashMap<u64, WindowProperties>),
 }
 
@@ -36,15 +36,15 @@ pub struct WindowProperties {
 #[interface(name = "org.gnome.Shell.Introspect")]
 impl Introspect {
     async fn get_windows(&self) -> fdo::Result<HashMap<u64, WindowProperties>> {
-        if let Err(err) = self.to_niri.send(IntrospectToNiri::GetWindows) {
-            warn!("error sending message to niri: {err:?}");
+        if let Err(err) = self.to_cyri.send(IntrospectToCyri::GetWindows) {
+            warn!("error sending message to cyri: {err:?}");
             return Err(fdo::Error::Failed("internal error".to_owned()));
         }
 
-        match self.from_niri.recv().await {
-            Ok(NiriToIntrospect::Windows(windows)) => Ok(windows),
+        match self.from_cyri.recv().await {
+            Ok(CyriToIntrospect::Windows(windows)) => Ok(windows),
             Err(err) => {
-                warn!("error receiving message from niri: {err:?}");
+                warn!("error receiving message from cyri: {err:?}");
                 Err(fdo::Error::Failed("internal error".to_owned()))
             }
         }
@@ -58,10 +58,10 @@ impl Introspect {
 
 impl Introspect {
     pub fn new(
-        to_niri: calloop::channel::Sender<IntrospectToNiri>,
-        from_niri: async_channel::Receiver<NiriToIntrospect>,
+        to_cyri: calloop::channel::Sender<IntrospectToCyri>,
+        from_cyri: async_channel::Receiver<CyriToIntrospect>,
     ) -> Self {
-        Self { to_niri, from_niri }
+        Self { to_cyri, from_cyri }
     }
 }
 

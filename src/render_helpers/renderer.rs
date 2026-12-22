@@ -7,33 +7,33 @@ use smithay::backend::renderer::{
 use crate::backend::tty::{TtyFrame, TtyRenderer};
 
 /// Trait with our main renderer requirements to save on the typing.
-pub trait NiriRenderer:
+pub trait CyriRenderer:
     ImportAll
     + ImportMem
     + ExportMem
     + Bind<Dmabuf>
     + Offscreen<GlesTexture>
-    + Renderer<TextureId = Self::NiriTextureId, Error = Self::NiriError>
+    + Renderer<TextureId = Self::CyriTextureId, Error = Self::CyriError>
     + AsGlesRenderer
 {
     // Associated types to work around the instability of associated type bounds.
-    type NiriTextureId: Texture + Clone + Send + 'static;
-    type NiriError: std::error::Error
+    type CyriTextureId: Texture + Clone + Send + 'static;
+    type CyriError: std::error::Error
         + Send
         + Sync
         + From<<GlesRenderer as RendererSuper>::Error>
         + 'static;
 }
 
-impl<R> NiriRenderer for R
+impl<R> CyriRenderer for R
 where
     R: ImportAll + ImportMem + ExportMem + Bind<Dmabuf> + Offscreen<GlesTexture> + AsGlesRenderer,
     R::TextureId: Texture + Clone + Send + 'static,
     R::Error:
         std::error::Error + Send + Sync + From<<GlesRenderer as RendererSuper>::Error> + 'static,
 {
-    type NiriTextureId = R::TextureId;
-    type NiriError = R::Error;
+    type CyriTextureId = R::TextureId;
+    type CyriError = R::Error;
 }
 
 /// Trait for getting the underlying `GlesRenderer`.

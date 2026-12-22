@@ -1,6 +1,6 @@
 ## Description
 
-<!-- Please read the pull request guidelines in https://github.com/niri-wm/niri/blob/main/CONTRIBUTING.md and make sure your pull request follows them. -->
+<!-- Please read the pull request guidelines in https://github.com/ekahPruthvi/cyri/blob/main/CONTRIBUTING.md and make sure your pull request follows them. -->
 
 <!-- Write a summary of the change, linking relevant issues and discussions. -->
 <!-- Mention how to test the change, and how you already tested it. -->

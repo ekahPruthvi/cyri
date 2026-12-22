@@ -5,7 +5,7 @@ use std::rc::Rc;
 use std::sync::{Arc, Mutex};
 
 use anyhow::Context as _;
-use niri_config::{Config, OutputName};
+use cyri_config::{Config, OutputName};
 use smithay::backend::allocator::dmabuf::Dmabuf;
 use smithay::backend::drm::DrmNode;
 use smithay::backend::egl::EGLDevice;
@@ -25,7 +25,7 @@ use smithay::wayland::dmabuf::{DmabufFeedbackBuilder, DmabufGlobal};
 use smithay::wayland::presentation::Refresh;
 
 use super::{IpcOutputMap, OutputId, RenderResult};
-use crate::niri::{Niri, OutputRenderElements, RedrawState, State};
+use crate::cyri::{Cyri, OutputRenderElements, RedrawState, State};
 use crate::render_helpers::debug::draw_damage;
 use crate::render_helpers::{resources, shaders, RenderCtx, RenderTarget};
 use crate::utils::{get_monotonic_time, logical_output, WinitScale};
@@ -52,9 +52,9 @@ impl Winit {
         let builder = WindowAttributes::default()
             .with_surface_size(LogicalSize::new(1280.0, 800.0))
             // .with_resizable(false)
-            .with_title("niri")
+            .with_title("cyri")
             .with_platform_attributes(Box::new(
-                WindowAttributesWayland::default().with_name("niri", ""),
+                WindowAttributesWayland::default().with_name("cyri", ""),
             ));
         let (backend, winit) = winit::init_from_attributes(builder)?;
 
@@ -95,13 +95,13 @@ impl Winit {
         let physical_properties = output.physical_properties();
         let ipc_outputs = Arc::new(Mutex::new(HashMap::from([(
             OutputId::next(),
-            niri_ipc::Output {
+            cyri_ipc::Output {
                 name: output.name(),
                 make: physical_properties.make,
                 model: physical_properties.model,
                 serial: None,
                 physical_size: None,
-                modes: vec![niri_ipc::Mode {
+                modes: vec![cyri_ipc::Mode {
                     width: backend.window_size().w.clamp(0, u16::MAX as i32) as u16,
                     height: backend.window_size().h.clamp(0, u16::MAX as i32) as u16,
                     refresh_rate: 60_000,
@@ -144,36 +144,36 @@ impl Winit {
                         let mode = &mut output.modes[0];
                         mode.width = size.w.clamp(0, u16::MAX as i32) as u16;
                         mode.height = size.h.clamp(0, u16::MAX as i32) as u16;
-                        state.niri.ipc_outputs_changed = true;
+                        state.cyri.ipc_outputs_changed = true;
                     }
 
                     state.reload_output_config();
 
                     // reload_output_config() will call output_resized() for scale changes,
                     // but not for size-only changes. Even if this is the second call, it's fine.
-                    state.niri.output_resized(&output);
+                    state.cyri.output_resized(&output);
                 }
                 WinitEvent::Input(event) => state.process_input_event(event),
                 WinitEvent::Focus(false) => {
                     // Lost focus. Reset key pressed (like alt or windows key)
                     state.release_held_inputs(InputTime::now());
 
-                    if let Some(keyboard) = state.niri.seat.get_keyboard() {
+                    if let Some(keyboard) = state.cyri.seat.get_keyboard() {
                         keyboard.release_source(state, KeyboardSource::MAIN);
                     }
                 }
                 WinitEvent::Focus(true) => (),
                 WinitEvent::Redraw => {
-                    state.niri.queue_redraw(&state.backend.winit().output);
+                    state.cyri.queue_redraw(&state.backend.winit().output);
 
                     // See if we need to submit a frame with the new size if the rendering
-                    // is otherwise paused,to keep the niri window from looking broken when resizing
+                    // is otherwise paused,to keep the cyri window from looking broken when resizing
                     // while the monitors are "powered off".
-                    if !state.niri.monitors_active {
+                    if !state.cyri.monitors_active {
                         state.backend.set_monitors_active(false);
                     }
                 }
-                WinitEvent::CloseRequested => state.niri.stop_signal.stop(),
+                WinitEvent::CloseRequested => state.cyri.stop_signal.stop(),
             })
             .unwrap();
 
@@ -190,9 +190,9 @@ impl Winit {
         })
     }
 
-    pub fn init(&mut self, niri: &mut Niri) {
+    pub fn init(&mut self, cyri: &mut Cyri) {
         let renderer = self.backend.renderer();
-        if let Err(err) = renderer.bind_wl_display(&niri.display_handle) {
+        if let Err(err) = renderer.bind_wl_display(&cyri.display_handle) {
             // wl_drm is on its way out so this is expected on most modern distros.
             trace!("error binding legacy EGL to wl_display: {err}");
         } else {
@@ -214,7 +214,7 @@ impl Winit {
         }
         drop(config);
 
-        niri.update_shaders();
+        cyri.update_shaders();
 
         // Winit creates a single EGL display, so its render node cannot change.
         self.render_node = match self.fetch_render_node() {
@@ -233,14 +233,14 @@ impl Winit {
             }
         };
 
-        self.create_dmabuf_global(niri);
+        self.create_dmabuf_global(cyri);
 
         #[cfg(feature = "xdp-gnome-screencast")]
         if let Err(err) = self.create_gbm_device() {
             debug!("couldn't create GBM device for screencasting: {err:?}");
         };
 
-        niri.add_output(self.output.clone(), None, false);
+        cyri.add_output(self.output.clone(), None, false);
     }
 
     fn fetch_render_node(&mut self) -> anyhow::Result<DrmNode> {
@@ -252,7 +252,7 @@ impl Winit {
             .context("failed to query EGL device render node")
     }
 
-    pub fn create_dmabuf_global(&mut self, niri: &mut Niri) {
+    pub fn create_dmabuf_global(&mut self, cyri: &mut Cyri) {
         let renderer = self.backend.renderer();
 
         let default_feedback = || {
@@ -268,14 +268,14 @@ impl Winit {
 
         // Fallback to dmabuf v3 if we failed to build feedback.
         let dmabuf_global = match default_feedback() {
-            Ok(feedback) => niri
+            Ok(feedback) => cyri
                 .dmabuf_state
-                .create_global_with_default_feedback::<State>(&niri.display_handle, &feedback),
+                .create_global_with_default_feedback::<State>(&cyri.display_handle, &feedback),
             Err(err) => {
                 debug!("failed building default dmabuf feedback, falling back to v3: {err:?}");
                 let primary_formats = renderer.dmabuf_formats();
-                niri.dmabuf_state
-                    .create_global::<State>(&niri.display_handle, primary_formats)
+                cyri.dmabuf_state
+                    .create_global::<State>(&cyri.display_handle, primary_formats)
             }
         };
         assert!(self.dmabuf_global.replace(dmabuf_global).is_none());
@@ -328,7 +328,7 @@ impl Winit {
         self.render_node
     }
 
-    pub fn render(&mut self, niri: &mut Niri, output: &Output) -> RenderResult {
+    pub fn render(&mut self, cyri: &mut Cyri, output: &Output) -> RenderResult {
         let _span = tracy_client::span!("Winit::render");
 
         // Render the elements.
@@ -337,11 +337,11 @@ impl Winit {
             target: RenderTarget::Output,
             xray: None,
         };
-        let mut elements = niri.render_to_vec(ctx, output, true);
+        let mut elements = cyri.render_to_vec(ctx, output, true);
 
         // Visualize the damage, if enabled.
-        if niri.debug_draw_damage {
-            let output_state = niri.output_state.get_mut(output).unwrap();
+        if cyri.debug_draw_damage {
+            let output_state = cyri.output_state.get_mut(output).unwrap();
             draw_damage(&mut output_state.debug_damage_tracker, &mut elements);
         }
 
@@ -357,7 +357,7 @@ impl Winit {
                 .unwrap()
         };
 
-        niri.update_primary_scanout_output(output, &res.states);
+        cyri.update_primary_scanout_output(output, &res.states);
 
         if let Some(damage) = res.damage {
             if self
@@ -374,7 +374,7 @@ impl Winit {
 
             self.backend.submit(Some(damage)).unwrap();
 
-            let mut presentation_feedbacks = niri.take_presentation_feedbacks(output, &res.states);
+            let mut presentation_feedbacks = cyri.take_presentation_feedbacks(output, &res.states);
             presentation_feedbacks.presented::<_, smithay::utils::Monotonic>(
                 get_monotonic_time(),
                 Refresh::Unknown,
@@ -382,14 +382,14 @@ impl Winit {
                 wp_presentation_feedback::Kind::empty(),
             );
 
-            let output_state = niri.output_state.get_mut(output).unwrap();
+            let output_state = cyri.output_state.get_mut(output).unwrap();
             match mem::replace(&mut output_state.redraw_state, RedrawState::Idle) {
                 RedrawState::Idle => unreachable!(),
                 RedrawState::Queued => (),
                 RedrawState::WaitingForVBlank { .. } => unreachable!(),
                 RedrawState::WaitingForEstimatedVBlank(_) => unreachable!(),
                 RedrawState::WaitingForEstimatedVBlankAndQueued(token) => {
-                    niri.event_loop.remove(token);
+                    cyri.event_loop.remove(token);
                 }
             }
 

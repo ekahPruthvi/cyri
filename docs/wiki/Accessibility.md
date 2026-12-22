@@ -2,16 +2,16 @@
 
 <sup>Since: 25.08</sup>
 
-Niri has basic support for screen readers (specifically, [Orca](https://orca.gnome.org)) when running as a full desktop session, i.e. you need to start niri through a display manager or through `niri-session`.
-To avoid conflicts with an already running compositor, niri won't expose accessibility interfaces when started as a nested window, or as a plain `/usr/bin/niri` on a TTY.
+Cyri has basic support for screen readers (specifically, [Orca](https://orca.gnome.org)) when running as a full desktop session, i.e. you need to start cyri through a display manager or through `cyri-session`.
+To avoid conflicts with an already running compositor, cyri won't expose accessibility interfaces when started as a nested window, or as a plain `/usr/bin/cyri` on a TTY.
 
-We implement the `org.freedesktop.a11y.KeyboardMonitor` D-Bus interface for Orca to listen and grab keyboard keys, and we expose the main niri UI elements via [AccessKit](https://accesskit.dev).
-Specifically, niri will announce:
+We implement the `org.freedesktop.a11y.KeyboardMonitor` D-Bus interface for Orca to listen and grab keyboard keys, and we expose the main cyri UI elements via [AccessKit](https://accesskit.dev).
+Specifically, cyri will announce:
 
 - workspace switching, for example it'll say "Workspace 2" when you switch to the second workspace;
 - the exit confirmation dialog (appears on <kbd>Super</kbd><kbd>Shift</kbd><kbd>E</kbd> by default);
-- <sup>Since: 25.11</sup> niri has an <kbd>Alt</kbd><kbd>Tab</kbd> window switcher where it will announce the selected window title;
-- entering the screenshot UI and the overview (niri will say when these are focused, nothing else for now);
+- <sup>Since: 25.11</sup> cyri has an <kbd>Alt</kbd><kbd>Tab</kbd> window switcher where it will announce the selected window title;
+- entering the screenshot UI and the overview (cyri will say when these are focused, nothing else for now);
 - whenever a config parse error occurs;
 - the important hotkeys list (for now, as one big announcement without tab navigation; appears on <kbd>Super</kbd><kbd>Shift</kbd><kbd>/</kbd> by default).
 
@@ -28,7 +28,7 @@ The default config binds <kbd>Super</kbd><kbd>Alt</kbd><kbd>S</kbd> to toggle Or
 
 <sup>Since: next release</sup> The `focus-panel-next` and `focus-panel-previous` actions will switch focus between layer-shell panels.
 The chain includes panels that accept on-demand keyboard focus, and cycles back to windows at the end.
-These actions are bound to <kbd>Ctrl</kbd><kbd>Alt</kbd><kbd>Tab</kbd> and <kbd>Ctrl</kbd><kbd>Alt</kbd><kbd>Shift</kbd><kbd>Tab</kbd> by default, though if your niri config is older, you may need to add the binds manually:
+These actions are bound to <kbd>Ctrl</kbd><kbd>Alt</kbd><kbd>Tab</kbd> and <kbd>Ctrl</kbd><kbd>Alt</kbd><kbd>Shift</kbd><kbd>Tab</kbd> by default, though if your cyri config is older, you may need to add the binds manually:
 ```kdl
 binds {
     Ctrl+Alt+Tab { focus-panel-next; }
@@ -36,18 +36,18 @@ binds {
 }
 ```
 
-Note that there are some limitations to niri's accessibility support:
+Note that there are some limitations to cyri's accessibility support:
 
-- You need to have a screen connected and enabled. Without a screen, niri won't give focus any window. This makes sense for sighted users, and I'm not entirely sure what makes the most sense for accessibility purposes (maybe, it'd be better solved with virtual monitors).
+- You need to have a screen connected and enabled. Without a screen, cyri won't give focus any window. This makes sense for sighted users, and I'm not entirely sure what makes the most sense for accessibility purposes (maybe, it'd be better solved with virtual monitors).
 - You need working EGL (hardware acceleration).
 - We don't have screen curtain functionality yet.
 
-If you're shipping niri and would like to make it work better for screen readers out of the box, consider the following changes to the default niri config:
+If you're shipping cyri and would like to make it work better for screen readers out of the box, consider the following changes to the default cyri config:
 
 - Change the default terminal from Alacritty to one that supports screen readers. For example, [GNOME Console](https://gitlab.gnome.org/GNOME/console) or [GNOME Terminal](https://gitlab.gnome.org/GNOME/gnome-terminal) should work well.
 - Change the default application launcher and screen locker to ones that support screen readers. For example, [xfce4-appfinder](https://docs.xfce.org/xfce/xfce4-appfinder/start) is an accessible launcher. Suggestions welcome! Likely, something GTK-based will work fine.
-- Add some [`spawn-at-startup`](./Configuration:-Miscellaneous.md#spawn-at-startup) command that plays a sound which will indicate to users that niri has finished loading.
-- Add `spawn-at-startup "orca"` to run Orca automatically at niri startup.
+- Add some [`spawn-at-startup`](./Configuration:-Miscellaneous.md#spawn-at-startup) command that plays a sound which will indicate to users that cyri has finished loading.
+- Add `spawn-at-startup "orca"` to run Orca automatically at cyri startup.
 
 ## Desktop zoom
 

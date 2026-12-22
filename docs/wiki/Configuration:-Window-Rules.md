@@ -197,7 +197,7 @@ window-rule {
 }
 ```
 
-You can find the title and the app ID of a window by running `niri msg pick-window` and clicking on the window in question.
+You can find the title and the app ID of a window by running `cyri msg pick-window` and clicking on the window in question.
 
 > [!TIP]
 > Another way to find the window title and app ID is to configure the `wlr/taskbar` module in [Waybar](https://github.com/Alexays/Waybar) to include them in the tooltip:
@@ -330,12 +330,12 @@ window-rule {
 <sup>Since: 0.1.6</sup>
 
 Can be `true` or `false`.
-Matches during the first 60 seconds after starting niri.
+Matches during the first 60 seconds after starting cyri.
 
-This is useful for properties like `open-on-output` which you may want to apply only right after starting niri.
+This is useful for properties like `open-on-output` which you may want to apply only right after starting cyri.
 
 ```kdl
-// Open windows on the HDMI-A-1 monitor at niri startup, but not afterwards.
+// Open windows on the HDMI-A-1 monitor at cyri startup, but not afterwards.
 window-rule {
     match at-startup=true
     open-on-output "HDMI-A-1"
@@ -346,7 +346,7 @@ window-rule {
 
 These properties apply once, when a window first opens.
 
-To be precise, they apply at the point when niri sends the initial configure request to the window.
+To be precise, they apply at the point when cyri sends the initial configure request to the window.
 
 #### `default-column-width`
 
@@ -636,7 +636,7 @@ window-rule {
 
 <sup>Since: next release</sup>
 
-Set what niri does when a window requests activation through [xdg-activation](https://wayland.app/protocols/xdg-activation-v1).
+Set what cyri does when a window requests activation through [xdg-activation](https://wayland.app/protocols/xdg-activation-v1).
 
 Values:
 
@@ -647,7 +647,7 @@ Values:
 The default behavior, when this rule is unset, picks between focusing and marking the window urgent based on the serial that the application provides when creating the activation token.
 Requests with a valid serial focus the target window, and requests without a serial mark it urgent.
 
-Requests with a set, but invalid, serial, are always ignored, which you can change with the [`honor-xdg-activation-with-invalid-serial`](https://niri-wm.github.io/niri/Configuration%3A-Debug-Options.html#honor-xdg-activation-with-invalid-serial) debug flag.
+Requests with a set, but invalid, serial, are always ignored, which you can change with the [`honor-xdg-activation-with-invalid-serial`](https://ekahPruthvi.github.io/cyri/Configuration%3A-Debug-Options.html#honor-xdg-activation-with-invalid-serial) debug flag.
 
 This is useful for apps that steal focus on incoming messages or when opening popup windows like Picture-in-Picture.
 
@@ -721,7 +721,7 @@ window-rule {
 ```
 
 <sup>Since: next release</sup> You can set `variable-refresh-rate` to `"fullscreen-only"` to activate on-demand VRR only when this window is fullscreen on this output.
-The window must cover the entire screen (when niri hides the top layer-shell layer).
+The window must cover the entire screen (when cyri hides the top layer-shell layer).
 
 This mode will work even when there are overlays over the fullscreen window.
 
@@ -1006,7 +1006,7 @@ Informs the window that it is tiled.
 Usually, windows will react by becoming rectangular and hiding their client-side shadows.
 Windows that snap their size to a grid (e.g. terminals like [foot](https://codeberg.org/dnkl/foot)) will usually disable this snapping when they are tiled.
 
-By default, niri will set the tiled state to `true` together with [`prefer-no-csd`](./Configuration:-Miscellaneous.md#prefer-no-csd) in order to improve behavior for apps that don't support server-side decorations.
+By default, cyri will set the tiled state to `true` together with [`prefer-no-csd`](./Configuration:-Miscellaneous.md#prefer-no-csd) in order to improve behavior for apps that don't support server-side decorations.
 You can use this window rule to override this, for example to get rectangular windows with CSD.
 
 ```kdl
@@ -1046,12 +1046,12 @@ https://github.com/user-attachments/assets/3f4cb1a4-40b2-4766-98b7-eec014c19509
 
 Keep a window redrawing even when it's invisible.
 
-Normally, niri (and other Wayland compositors) stop invisible windows from redrawing (when they're outside the view, or on a different workspace, or obscured by other windows).
+Normally, cyri (and other Wayland compositors) stop invisible windows from redrawing (when they're outside the view, or on a different workspace, or obscured by other windows).
 This helps conserve resources, and is actually required by some apps like Firefox to correctly detect when its window is occluded.
 
 However, it causes problems with some games that use VSync and aren't prepared to hang for a long time.
 In this case, you can set `offscreen-fps` to some low FPS value (up to 30; higher means more power drain).
-Then, niri will keep telling this window to draw new frames at roughly this FPS at all times.
+Then, cyri will keep telling this window to draw new frames at roughly this FPS at all times.
 
 ```kdl
 // Keep some game running at ~5 FPS even when the window is invisible.
@@ -1111,7 +1111,7 @@ Other properties apply independently.
 >
 > - Uses a wl-subsurface instead of an xdg-popup.
 > Common in older apps using GTK 3, notably Firefox still uses these for some menus.
-> Subsurfaces are an indivisible part of a surface and they aren't usually pop-ups, so it wouldn't make sense for niri to apply these rules to them.
+> Subsurfaces are an indivisible part of a surface and they aren't usually pop-ups, so it wouldn't make sense for cyri to apply these rules to them.
 >
 > These emulated pop-ups come with other downsides: they cannot reliably extend outside their window, and if the app tries to do that, they will be clipped by rules such as `clip-to-geometry`.
 > So most modern apps will correctly use xdg-popup, which is the intended way to show pop-ups on Wayland.
@@ -1156,13 +1156,13 @@ These pop-ups with custom shapes will need the app to implement the [ext-backgro
 You can amend the window's minimum and maximum size in logical pixels.
 
 Keep in mind that the window itself always has a final say in its size.
-These values instruct niri to never ask the window to be smaller than the minimum you set, or to be bigger than the maximum you set.
+These values instruct cyri to never ask the window to be smaller than the minimum you set, or to be bigger than the maximum you set.
 
 > [!NOTE]
 > `max-height` will only apply to automatically-sized windows if it is equal to `min-height`.
 > Either set it equal to `min-height`, or change the window height manually after opening it with `set-window-height`.
 >
-> This is a limitation of niri's window height distribution algorithm.
+> This is a limitation of cyri's window height distribution algorithm.
 
 ```kdl
 window-rule {

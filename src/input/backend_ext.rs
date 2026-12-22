@@ -5,33 +5,33 @@ use smithay::output::Output;
 use smithay::wayland::virtual_keyboard::VirtualKeyboardDevice;
 use smithay::wayland::virtual_pointer::VirtualPointerDevice;
 
-use crate::niri::State;
+use crate::cyri::State;
 
-pub trait NiriInputBackend: input::InputBackend<Device = Self::NiriDevice> {
-    type NiriDevice: NiriInputDevice;
+pub trait CyriInputBackend: input::InputBackend<Device = Self::CyriDevice> {
+    type CyriDevice: CyriInputDevice;
 }
-impl<T: input::InputBackend> NiriInputBackend for T
+impl<T: input::InputBackend> CyriInputBackend for T
 where
-    Self::Device: NiriInputDevice,
+    Self::Device: CyriInputDevice,
 {
-    type NiriDevice = Self::Device;
+    type CyriDevice = Self::Device;
 }
 
-pub trait NiriInputDevice: input::Device {
+pub trait CyriInputDevice: input::Device {
     // FIXME: this should maybe be per-event, not per-device,
     // but it's not clear that this matters in practice?
     // it might be more obvious once we implement it for libinput
     fn output(&self, state: &State) -> Option<Output>;
 }
 
-impl NiriInputDevice for libinput::Device {
+impl CyriInputDevice for libinput::Device {
     fn output(&self, _state: &State) -> Option<Output> {
         // FIXME: Allow specifying the output per-device?
         None
     }
 }
 
-impl NiriInputDevice for WinitVirtualDevice {
+impl CyriInputDevice for WinitVirtualDevice {
     fn output(&self, _state: &State) -> Option<Output> {
         // FIXME: we should be returning the single output that the winit backend creates,
         // but for now, that will cause issues because the output is normally upside down,
@@ -45,13 +45,13 @@ impl NiriInputDevice for WinitVirtualDevice {
     }
 }
 
-impl NiriInputDevice for VirtualPointerDevice {
+impl CyriInputDevice for VirtualPointerDevice {
     fn output(&self, _: &State) -> Option<Output> {
         self.output()
     }
 }
 
-impl NiriInputDevice for VirtualKeyboardDevice {
+impl CyriInputDevice for VirtualKeyboardDevice {
     fn output(&self, _: &State) -> Option<Output> {
         None
     }

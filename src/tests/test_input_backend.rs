@@ -4,7 +4,7 @@ use smithay::backend::input::{
 };
 use smithay::output::Output;
 
-use crate::input::backend_ext::NiriInputDevice;
+use crate::input::backend_ext::CyriInputDevice;
 
 pub struct TestInputBackend;
 
@@ -76,8 +76,8 @@ impl Device for TestInputDevice {
     }
 }
 
-impl NiriInputDevice for TestInputDevice {
-    fn output(&self, _state: &crate::niri::State) -> Option<Output> {
+impl CyriInputDevice for TestInputDevice {
+    fn output(&self, _state: &crate::cyri::State) -> Option<Output> {
         None
     }
 }

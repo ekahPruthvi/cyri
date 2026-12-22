@@ -12,7 +12,7 @@ use anyhow::{bail, Context};
 use atomic::Atomic;
 use futures_util::AsyncWriteExt;
 use libc::{getrlimit, rlim_t, rlimit, setrlimit, RLIMIT_NOFILE};
-use niri_config::Environment;
+use cyri_config::Environment;
 use smithay::reexports::rustix;
 use smithay::wayland::xdg_activation::XdgActivationToken;
 
@@ -212,7 +212,7 @@ fn prepare_command(
 pub fn run_spawnserver() -> anyhow::Result<()> {
     let mut limits = env::args().skip(1).map(|arg| arg.parse::<rlim_t>());
     let (Some(Ok(cur)), Some(Ok(max))) = (limits.next(), limits.next()) else {
-        bail!("usage: niri-spawnserver <nofile_rlim_cur> <nofile_rlim_max>");
+        bail!("usage: cyri-spawnserver <nofile_rlim_cur> <nofile_rlim_max>");
     };
     ORIGINAL_NOFILE_RLIMIT_CUR.store(cur, Ordering::Relaxed);
     ORIGINAL_NOFILE_RLIMIT_MAX.store(max, Ordering::Relaxed);
@@ -248,7 +248,7 @@ pub fn run_spawnserver() -> anyhow::Result<()> {
         let buf = read?;
 
         let Some((argc, buf)) = buf.split_first_chunk() else {
-            // No bail!() here as this is the normal exit path when niri itself exits.
+            // No bail!() here as this is the normal exit path when cyri itself exits.
             // Don't want to print a warning in this case.
             std::process::exit(1);
         };
@@ -310,7 +310,7 @@ fn prepare_spawnserver() -> Option<async_process::Child> {
         std::process::Command::new(env::current_exe().ok()?)
     };
 
-    spawnserver.arg0("niri-spawnserver");
+    spawnserver.arg0("cyri-spawnserver");
     let limit_args = [&ORIGINAL_NOFILE_RLIMIT_CUR, &ORIGINAL_NOFILE_RLIMIT_MAX]
         .map(|limit| limit.load(Ordering::SeqCst).to_string());
     spawnserver.args(limit_args);
@@ -415,7 +415,7 @@ mod systemd {
         // > info about the app, like permissions and so on
         //
         // https://fosstodon.org/@AdrianVovk/117726324704694737
-        let mut scope_name = String::from("niri-spawn");
+        let mut scope_name = String::from("cyri-spawn");
 
         if let Some(name) = name {
             let name = Path::new(name).file_name().unwrap_or(name);
