@@ -437,6 +437,7 @@ fn interactive_move_unfullscreen_to_floating_restores_size() {
     );
 
     // Start an interactive move which causes an unfullscreen into floating.
+    f.cyri_complete_animations();
     let output = f.cyri_output(1);
     let cyri = f.cyri();
     let mapped = cyri.layout.windows().next().unwrap().1;
@@ -737,6 +738,8 @@ fn interactive_move_restores_floating_size_when_set_to_floating() {
     window.set_size(configure.size.0 as u16, configure.size.1 as u16);
     window.ack_last_and_commit();
     f.roundtrip(id);
+
+    f.cyri_complete_animations();
 
     // Start an interactive move.
     let output = f.cyri_output(1);

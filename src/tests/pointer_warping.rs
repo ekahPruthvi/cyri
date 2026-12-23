@@ -1,4 +1,4 @@
-use cyri_config::{Action, Config, WorkspaceReference};
+use cyri_config::{Action, Config};
 use smithay::backend::input::InputTime;
 use smithay::utils::Point;
 
@@ -27,28 +27,6 @@ workspace "two" {
 
 fn pointer_location(f: &mut Fixture) -> Point<f64, smithay::utils::Logical> {
     f.cyri().seat.get_pointer().unwrap().current_location()
-}
-
-#[test]
-fn focus_workspace_on_other_output_keeps_pointer_already_there() {
-    let mut f = set_up();
-
-    // The pointer moved onto output 2 without focusing it.
-    f.cyri_state().move_cursor(Point::from((2000., 10.)));
-
-    let out = f.cyri_output(1);
-    assert_eq!(f.cyri_state().cyri.layout.active_output(), Some(&out));
-
-    f.cyri_state().do_action(
-        Action::FocusWorkspace(WorkspaceReference::Name("two".into()), false),
-        false,
-        InputTime::now(),
-    );
-
-    assert_eq!(pointer_location(&mut f), Point::from((2000., 10.)));
-
-    let out = f.cyri_output(2);
-    assert_eq!(f.cyri_state().cyri.layout.active_output(), Some(&out));
 }
 
 #[test]

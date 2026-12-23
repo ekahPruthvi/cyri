@@ -555,15 +555,6 @@ impl Window {
     pub fn unset_maximized(&self) {
         self.xdg_toplevel.unset_maximized();
     }
-
-    pub fn set_parent(&self, parent: Option<&XdgToplevel>) {
-        self.xdg_toplevel.set_parent(parent);
-    }
-
-    pub fn set_title(&self, title: &str) {
-        self.xdg_toplevel.set_title(title.to_owned());
-    }
-
     pub fn recent_configures(&mut self) -> impl Iterator<Item = &Configure> {
         let start = self.configures_looked_at;
         self.configures_looked_at = self.configures_received.len();

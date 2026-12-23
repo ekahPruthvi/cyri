@@ -984,6 +984,8 @@ impl<W: LayoutElement> Layout<W> {
     ) -> Option<&Output> {
         let scrolling_height = height.map(SizeChange::from);
         let id = window.id().clone();
+        // Fullscreen windows act as tiled for workspace placement.
+        let tiled_for_workspace = !is_floating || window.pending_sizing_mode().is_fullscreen();
 
         match &mut self.monitor_set {
             MonitorSet::Normal {
@@ -1053,10 +1055,10 @@ impl<W: LayoutElement> Layout<W> {
                         mon.resolve_add_window_target(target).0
                     }
                     _ => {
-                        if is_floating {
-                            0
-                        } else {
+                        if tiled_for_workspace {
                             mon.workspaces.len().saturating_sub(1).min(1)
+                        } else {
+                            0
                         }
                     }
                 };
@@ -1111,7 +1113,7 @@ impl<W: LayoutElement> Layout<W> {
 
                 let (ws_idx, target) = match target {
                     AddWindowTarget::Auto => {
-                        let ws_idx = if is_floating { 0 } else { 1 };
+                        let ws_idx = if tiled_for_workspace { 1 } else { 0 };
                         (ws_idx, WorkspaceAddWindowTarget::Auto)
                     }
                     AddWindowTarget::Output(_) => panic!(),
@@ -1133,7 +1135,7 @@ impl<W: LayoutElement> Layout<W> {
                             .filter(|move_| next_to == move_.tile.window().id())
                             .is_some()
                         {
-                            let ws_idx = if is_floating { 0 } else { 1 };
+                            let ws_idx = if tiled_for_workspace { 1 } else { 0 };
                             (ws_idx, WorkspaceAddWindowTarget::Auto)
                         } else {
                             let ws_idx = workspaces
@@ -2625,11 +2627,6 @@ impl<W: LayoutElement> Layout<W> {
             } => (monitors, primary_idx, active_monitor_idx),
             MonitorSet::NoOutputs { workspaces } => {
                 for workspace in workspaces {
-                    assert!(
-                        workspace.has_windows_or_name(),
-                        "with no outputs there cannot be empty unnamed workspaces"
-                    );
-
                     assert_eq!(self.clock, workspace.clock);
 
                     assert_eq!(
@@ -3697,10 +3694,90 @@ impl<W: LayoutElement> Layout<W> {
             }
         }
 
-        for ws in self.workspaces_mut() {
-            if ws.has_window(id) {
-                ws.set_fullscreen(id, is_fullscreen);
-                return;
+        let has_parent = self.has_parent_in_layout(id);
+
+        match &mut self.monitor_set {
+            MonitorSet::Normal { monitors, .. } => {
+                let Some((mon_idx, ws_idx)) =
+                    monitors.iter().enumerate().find_map(|(mon_idx, mon)| {
+                        mon.workspaces
+                            .iter()
+                            .position(|ws| ws.has_window(id))
+                            .map(|ws_idx| (mon_idx, ws_idx))
+                    })
+                else {
+                    return;
+                };
+
+                monitors[mon_idx].workspaces[ws_idx].set_fullscreen(id, is_fullscreen);
+
+                // Fullscreen windows act as tiled for workspace placement, so they belong in
+                // workspace 2. A window that was floating before fullscreen returns to
+                // workspace 1 when unfullscreened.
+                let tiled_ws_idx = 1.min(monitors[mon_idx].workspaces.len().saturating_sub(1));
+                let ws = &monitors[mon_idx].workspaces[ws_idx];
+                let desired_ws_idx = if is_fullscreen {
+                    if ws.is_floating(id) {
+                        0
+                    } else {
+                        tiled_ws_idx
+                    }
+                } else if ws.is_floating(id) {
+                    0
+                } else {
+                    ws_idx
+                };
+                let should_move = !has_parent && desired_ws_idx != ws_idx;
+
+                if should_move {
+                    let was_active = monitors[mon_idx]
+                        .active_window()
+                        .map(|win| win.id())
+                        == Some(id);
+                    let activate = if was_active {
+                        ActivateWindow::Smart
+                    } else {
+                        ActivateWindow::No
+                    };
+
+                    // Moving a fullscreen column between workspaces preserves its column state
+                    // (like pending maximized), so prefer moving the column when possible.
+                    let can_move_column = is_fullscreen
+                        && monitors[mon_idx].active_workspace_idx == ws_idx
+                        && monitors[mon_idx].workspaces[ws_idx]
+                            .scrolling()
+                            .active_column()
+                            .is_some_and(|col| col.contains(id));
+
+                    if can_move_column {
+                        monitors[mon_idx].move_column_to_workspace(desired_ws_idx, was_active);
+                    } else {
+                        // Moving a tile resets restore_to_floating; keep it so a floating window
+                        // that went fullscreen can return to workspace 1 later.
+                        let restore_to_floating = monitors[mon_idx].workspaces[ws_idx]
+                            .tiles()
+                            .find(|tile| tile.window().id() == id)
+                            .is_some_and(|tile| tile.restore_to_floating);
+                        monitors[mon_idx].move_to_workspace(Some(id), desired_ws_idx, activate);
+
+                        if is_fullscreen && restore_to_floating {
+                            if let Some(tile) = monitors[mon_idx].workspaces[desired_ws_idx]
+                                .tiles_mut()
+                                .find(|tile| tile.window().id() == id)
+                            {
+                                tile.restore_to_floating = true;
+                            }
+                        }
+                    }
+                }
+            }
+            MonitorSet::NoOutputs { workspaces } => {
+                for ws in workspaces.iter_mut() {
+                    if ws.has_window(id) {
+                        ws.set_fullscreen(id, is_fullscreen);
+                        return;
+                    }
+                }
             }
         }
     }
@@ -3712,12 +3789,14 @@ impl<W: LayoutElement> Layout<W> {
             }
         }
 
-        for ws in self.workspaces_mut() {
-            if ws.has_window(id) {
-                ws.toggle_fullscreen(id);
-                return;
-            }
-        }
+        let Some(current) = self.workspaces().find_map(|(_, _, ws)| {
+            ws.tiles()
+                .find(|tile| tile.window().id() == id)
+                .map(|tile| tile.window().pending_sizing_mode().is_fullscreen())
+        }) else {
+            return;
+        };
+        self.set_fullscreen(id, !current);
     }
 
     pub fn set_windowed_fullscreen(&mut self, id: &W::Id, fullscreen: bool) {

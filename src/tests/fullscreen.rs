@@ -240,6 +240,7 @@ fn interactive_move_unfullscreen_to_scrolling_restores_size() {
     );
 
     // Start an interactive move which causes an unfullscreen.
+    f.cyri_complete_animations();
     let output = f.cyri_output(1);
     let cyri = f.cyri();
     let mapped = cyri.layout.windows().next().unwrap().1;
@@ -280,6 +281,7 @@ fn interactive_move_unmaximize_to_scrolling_restores_size() {
     );
 
     // Start an interactive move which causes an unmaximize.
+    f.cyri_complete_animations();
     let output = f.cyri_output(1);
     let cyri = f.cyri();
     let mapped = cyri.layout.windows().next().unwrap().1;

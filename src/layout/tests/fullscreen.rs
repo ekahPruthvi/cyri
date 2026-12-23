@@ -703,3 +703,61 @@ fn swap_without_focus_of_fullscreen_window() {
 
     check_ops(ops);
 }
+
+#[test]
+fn fullscreen_uses_tiled_workspace() {
+    // A floating window goes to workspace 2 when fullscreen and returns to workspace 1 when
+    // unfullscreened.
+    let ops = [
+        Op::AddOutput(1),
+        Op::AddWindow {
+            params: TestWindowParams {
+                is_floating: true,
+                ..TestWindowParams::new(1)
+            },
+        },
+        Op::FullscreenWindow(1),
+    ];
+    let mut layout = check_ops(ops);
+
+    let (_, ws_idx, _) = layout
+        .workspaces()
+        .find(|(_, _, ws)| ws.has_window(&1))
+        .unwrap();
+    assert_eq!(ws_idx, 1);
+
+    check_ops_on_layout(&mut layout, [Op::FullscreenWindow(1)]);
+
+    let (_, ws_idx, ws) = layout
+        .workspaces()
+        .find(|(_, _, ws)| ws.has_window(&1))
+        .unwrap();
+    assert_eq!(ws_idx, 0);
+    assert!(ws.is_floating(&1));
+
+    // A tiled window stays in workspace 2 when fullscreen and when unfullscreened.
+    check_ops_on_layout(
+        &mut layout,
+        [
+            Op::AddWindow {
+                params: TestWindowParams::new(2),
+            },
+            Op::FullscreenWindow(2),
+        ],
+    );
+
+    let (_, ws_idx, _) = layout
+        .workspaces()
+        .find(|(_, _, ws)| ws.has_window(&2))
+        .unwrap();
+    assert_eq!(ws_idx, 1);
+
+    check_ops_on_layout(&mut layout, [Op::FullscreenWindow(2)]);
+
+    let (_, ws_idx, ws) = layout
+        .workspaces()
+        .find(|(_, _, ws)| ws.has_window(&2))
+        .unwrap();
+    assert_eq!(ws_idx, 1);
+    assert!(!ws.is_floating(&2));
+}

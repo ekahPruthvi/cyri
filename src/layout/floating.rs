@@ -79,6 +79,9 @@ pub struct FloatingSpace<W: LayoutElement> {
     /// `true` cascades down-left from the top-right corner, `false` cascades down-right
     /// from the top-left corner.
     cascade_down_left: bool,
+
+    /// Number of windows already placed in the current cascade run.
+    cascade_step: u32,
 }
 
 cyri_render_elements! {
@@ -233,6 +236,7 @@ impl<W: LayoutElement> FloatingSpace<W> {
             clock,
             options,
             cascade_down_left: true,
+            cascade_step: 0,
         }
     }
 
@@ -484,7 +488,13 @@ impl<W: LayoutElement> FloatingSpace<W> {
 
         let pos = match self.stored_or_default_tile_pos(&tile) {
             Some(pos) => pos,
-            None => self.cascade_pos(tile.tile_size()),
+            None => {
+                let pos = self.cascade_pos(tile.tile_size());
+                // Remember the cascade position so that later re-adding this window (for
+                // example when moving it) restores it instead of cascading again.
+                tile.floating_pos = Some(self.logical_to_size_frac(pos));
+                pos
+            }
         };
 
         let data = Data::new(self.working_area, &tile, pos);
@@ -501,32 +511,36 @@ impl<W: LayoutElement> FloatingSpace<W> {
         let right = area.loc.x + area.size.w - CASCADE_PADDING_PX;
         let bottom = area.loc.y + area.size.h - CASCADE_PADDING_PX;
 
-        let pos = if self.tiles.is_empty() {
-            // The first floating window opens at the top-right of the working area.
-            self.cascade_down_left = true;
-            Point::from((right - size.w, top))
-        } else {
-            let prev = self.data[0].logical_pos;
-            let candidate = if self.cascade_down_left {
-                prev + Point::from((-CASCADE_STEP_PX, CASCADE_STEP_PX))
+        // Compute the position from the working area corner and the cascade step, not from
+        // other windows' current positions. Moving a floating window must not shift where
+        // new windows open.
+        let place = |down_left: bool, step: u32| {
+            let offset = CASCADE_STEP_PX * f64::from(step);
+            if down_left {
+                Point::from((right - size.w - offset, top + offset))
             } else {
-                prev + Point::from((CASCADE_STEP_PX, CASCADE_STEP_PX))
-            };
-
-            let out_of_bounds = candidate.x < left
-                || candidate.x + size.w > right
-                || candidate.y + size.h > bottom;
-
-            if out_of_bounds {
-                if self.cascade_down_left {
-                    self.cascade_down_left = false;
-                }
-                // Restart from the top-left corner.
-                Point::from((left, top))
-            } else {
-                candidate
+                Point::from((left + offset, top + offset))
             }
         };
+        let fits = |pos: Point<f64, Logical>| {
+            pos.x >= left && pos.x + size.w <= right && pos.y + size.h <= bottom
+        };
+
+        if self.tiles.is_empty() {
+            // The first floating window opens at the top-right of the working area.
+            self.cascade_down_left = true;
+            self.cascade_step = 0;
+        }
+
+        let mut pos = place(self.cascade_down_left, self.cascade_step);
+        if !fits(pos) {
+            // Restart: switch to cascading down-right, or go back to the top-left corner.
+            self.cascade_down_left = false;
+            self.cascade_step = 0;
+            pos = place(false, 0);
+        }
+
+        self.cascade_step += 1;
 
         let mut rect = Rectangle::new(pos, size);
         clamp_preferring_top_left_in_area(area, &mut rect);

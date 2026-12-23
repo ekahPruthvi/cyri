@@ -100,6 +100,21 @@ My talk about some testing techniques used in cyri: property-based tests, snapsh
 The first half overlaps with my RustCon talk, the second half is new.
 The talk is in Russian, but I prepared full English subtitles that you can find in YouTube's subtitle language selector.
 
+## Scripts
+
+The `scripts/` folder has helper scripts for installing, updating and removing cyri.
+They install files under `/usr/local`.
+Run them as your normal user, not as root. They ask for sudo when needed.
+
+- `./scripts/setup-cyri-session.sh [--dark|--light] [--theme NAME] [--binary PATH] [--skip-build] [--skip-packages]`
+  First-time setup. Builds cyri, installs cyri, `cyri-session`, the display manager entry, icons, portals config and systemd/dinit units. Installs portal packages, sets the GSettings color scheme and GTK theme, and writes GTK 3 and GTK 4 `settings.ini` files.
+- `./scripts/update-cyri.sh [--binary PATH] [--skip-build]`
+  Updates after a code change. Rebuilds cyri and installs the cyri files under `/usr/local`. It does not touch packages, themes or GTK settings.
+- `./scripts/uninstall-cyri.sh [--keep-config] [--dry-run]`
+  Removes cyri from user files and system-wide paths, including old install paths. `--dry-run` lists what it would remove and changes nothing. `--keep-config` keeps `~/.config/cyri` and `~/.local/share/cyri`.
+
+Log out and back in after you run any script so the session loads the changes.
+
 ## Contributing
 
 If you'd like to help with cyri, there are plenty of both coding- and non-coding-related ways to do so.
