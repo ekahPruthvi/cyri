@@ -1,10 +1,10 @@
 use std::fmt::Write as _;
 use std::time::Duration;
 
-use insta::assert_snapshot;
 use cyri_config::animations::{Curve, EasingParams, Kind};
 use cyri_config::Config;
 use cyri_ipc::SizeChange;
+use insta::assert_snapshot;
 use smithay::utils::{Point, Size};
 use wayland_client::protocol::wl_surface::WlSurface;
 

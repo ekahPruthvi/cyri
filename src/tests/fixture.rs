@@ -10,7 +10,7 @@ use smithay::output::Output;
 
 use super::client::{Client, ClientId};
 use super::server::Server;
-use crate::cyri::{NewClient, Cyri};
+use crate::cyri::{Cyri, NewClient};
 
 pub struct Fixture {
     pub event_loop: EventLoop<'static, State>,

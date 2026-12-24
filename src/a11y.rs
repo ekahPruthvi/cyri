@@ -9,8 +9,8 @@ use accesskit_unix::Adapter;
 use calloop::LoopHandle;
 use cyri_config::MruScope;
 
+use crate::cyri::{Cyri, KeyboardFocus, State};
 use crate::layout::workspace::WorkspaceId;
-use crate::cyri::{KeyboardFocus, Cyri, State};
 use crate::utils::with_toplevel_role;
 use crate::window::mapped::MappedId;
 

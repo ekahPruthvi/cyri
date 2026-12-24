@@ -10,9 +10,9 @@ use std::{env, io, thread};
 
 use anyhow::{bail, Context};
 use atomic::Atomic;
+use cyri_config::Environment;
 use futures_util::AsyncWriteExt;
 use libc::{getrlimit, rlim_t, rlimit, setrlimit, RLIMIT_NOFILE};
-use cyri_config::Environment;
 use smithay::reexports::rustix;
 use smithay::wayland::xdg_activation::XdgActivationToken;
 

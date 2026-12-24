@@ -128,6 +128,7 @@ use crate::animation::Clock;
 use crate::backend::tty::SurfaceDmabufFeedback;
 use crate::backend::{Backend, Headless, RenderResult, Tty, Winit};
 use crate::cursor::{CursorManager, CursorTextureCache, RenderCursor, XCursor};
+use crate::cyri_render_elements;
 #[cfg(feature = "dbus")]
 use crate::dbus::freedesktop_locale1::Locale1ToCyri;
 #[cfg(feature = "dbus")]
@@ -135,7 +136,7 @@ use crate::dbus::freedesktop_login1::Login1ToCyri;
 #[cfg(feature = "dbus")]
 use crate::dbus::gnome_shell::{GlobalShortcutsPortalBinds, ShellToCyri};
 #[cfg(feature = "dbus")]
-use crate::dbus::gnome_shell_introspect::{self, IntrospectToCyri, CyriToIntrospect};
+use crate::dbus::gnome_shell_introspect::{self, CyriToIntrospect, IntrospectToCyri};
 #[cfg(feature = "dbus")]
 use crate::dbus::gnome_shell_screenshot::{CyriToScreenshot, ScreenshotToCyri};
 use crate::frame_clock::FrameClock;
@@ -161,7 +162,6 @@ use crate::layout::workspace::{Workspace, WorkspaceId};
 use crate::layout::{
     HitType, Layout, LayoutElement as _, LayoutElementRenderElement, MonitorRenderElement,
 };
-use crate::cyri_render_elements;
 use crate::protocols::ext_workspace::{self, ExtWorkspaceManagerState};
 use crate::protocols::foreign_toplevel::{self, ForeignToplevelManagerState};
 use crate::protocols::gamma_control::GammaControlManagerState;

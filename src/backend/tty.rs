@@ -12,11 +12,11 @@ use std::{io, mem};
 
 use anyhow::{anyhow, bail, ensure, Context};
 use bytemuck::{bytes_of_mut, cast_slice_mut};
-use drm_ffi::drm_mode_modeinfo;
-use libc::dev_t;
 use cyri_config::output::{MaxBpc, Modeline};
 use cyri_config::{Config, OutputName};
 use cyri_ipc::{HSyncPolarity, VSyncPolarity};
+use drm_ffi::drm_mode_modeinfo;
+use libc::dev_t;
 use smithay::backend::allocator::dmabuf::Dmabuf;
 use smithay::backend::allocator::format::FormatSet;
 use smithay::backend::allocator::gbm::{GbmAllocator, GbmBufferFlags, GbmDevice};
@@ -64,8 +64,8 @@ use wayland_protocols::wp::presentation_time::server::wp_presentation_feedback;
 
 use super::{IpcOutputMap, RenderResult};
 use crate::backend::OutputId;
-use crate::frame_clock::FrameClock;
 use crate::cyri::{Cyri, RedrawState, State};
+use crate::frame_clock::FrameClock;
 use crate::render_helpers::debug::draw_damage;
 use crate::render_helpers::renderer::AsGlesRenderer;
 use crate::render_helpers::{resources, shaders, RenderCtx, RenderTarget};
@@ -3634,9 +3634,9 @@ unsafe fn init_libinput_plugin_system(libinput: &Libinput) {
 
 #[cfg(test)]
 mod tests {
-    use insta::assert_debug_snapshot;
     use cyri_config::output::Modeline;
     use cyri_ipc::{HSyncPolarity, VSyncPolarity};
+    use insta::assert_debug_snapshot;
 
     use crate::backend::tty::{calculate_drm_mode_from_modeline, calculate_mode_cvt};
 

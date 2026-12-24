@@ -12,9 +12,9 @@ use std::{f64, fmt};
 
 use anyhow::{ensure, Context};
 use bitflags::bitflags;
+use cyri_config::{Config, OutputName};
 use directories::UserDirs;
 use git_version::git_version;
-use cyri_config::{Config, OutputName};
 use smithay::backend::renderer::utils::{
     with_renderer_surface_state, RendererSurfaceStateUserData,
 };
@@ -34,8 +34,8 @@ use smithay::wayland::shell::xdg::{
 };
 use wayland_backend::server::Credentials;
 
-use crate::handlers::KdeDecorationsModeState;
 use crate::cyri::ClientState;
+use crate::handlers::KdeDecorationsModeState;
 
 pub mod id;
 pub mod region;

@@ -36,12 +36,12 @@ use std::mem;
 use std::rc::Rc;
 use std::time::Duration;
 
-use monitor::{InsertHint, InsertPosition, InsertWorkspace, MonitorAddWindowTarget};
 use cyri_config::utils::MergeWith as _;
 use cyri_config::{
     Config, CornerRadius, LayoutPart, PresetSize, Workspace as WorkspaceConfig, WorkspaceReference,
 };
 use cyri_ipc::{ColumnDisplay, PositionChange, SizeChange, WindowLayout};
+use monitor::{InsertHint, InsertPosition, InsertWorkspace, MonitorAddWindowTarget};
 use scrolling::{Column, ColumnWidth};
 use smithay::backend::renderer::element::surface::WaylandSurfaceRenderElement;
 use smithay::backend::renderer::element::utils::RescaleRenderElement;
@@ -56,9 +56,9 @@ pub use self::monitor::MonitorRenderElement;
 use self::monitor::{Monitor, WorkspaceSwitch};
 use self::workspace::Workspace;
 use crate::animation::{Animation, Clock};
+use crate::cyri_render_elements;
 use crate::input::swipe_tracker::SwipeTracker;
 use crate::layout::scrolling::ScrollDirection;
-use crate::cyri_render_elements;
 use crate::render_helpers::background_effect::BackgroundEffectElement;
 use crate::render_helpers::offscreen::OffscreenData;
 use crate::render_helpers::renderer::CyriRenderer;
@@ -832,6 +832,8 @@ impl<W: LayoutElement> Layout<W> {
                     {
                         source.clean_up_workspaces();
                     }
+
+                    source.ensure_two_workspaces();
                 }
                 workspaces.reverse();
 
@@ -1051,9 +1053,7 @@ impl<W: LayoutElement> Layout<W> {
                 // Dialogs follow their parent's workspace (NextTo). All other windows go to
                 // workspace 1 if floating, or workspace 2 if tiled.
                 let ws_idx = match target {
-                    MonitorAddWindowTarget::NextTo(_) => {
-                        mon.resolve_add_window_target(target).0
-                    }
+                    MonitorAddWindowTarget::NextTo(_) => mon.resolve_add_window_target(target).0,
                     _ => {
                         if tiled_for_workspace {
                             mon.workspaces.len().saturating_sub(1).min(1)
@@ -1216,34 +1216,10 @@ impl<W: LayoutElement> Layout<W> {
         match &mut self.monitor_set {
             MonitorSet::Normal { monitors, .. } => {
                 for mon in monitors {
-                    for (idx, ws) in mon.workspaces.iter_mut().enumerate() {
+                    for ws in mon.workspaces.iter_mut() {
                         if ws.has_window(window) {
                             let removed = ws.remove_tile(window, transaction);
 
-                            // Clean up empty workspaces that are not active and not last.
-                            if !ws.has_windows_or_name()
-                                && idx != mon.active_workspace_idx
-                                && idx != mon.workspaces.len() - 1
-                                && mon.workspace_switch.is_none()
-                            {
-                                mon.workspaces.remove(idx);
-
-                                if idx < mon.active_workspace_idx {
-                                    mon.active_workspace_idx -= 1;
-                                }
-                            }
-
-                            // Special case handling when empty_workspace_above_first is set and all
-                            // workspaces are empty.
-                            if mon.options.layout.empty_workspace_above_first
-                                && mon.workspaces.len() == 2
-                                && mon.workspace_switch.is_none()
-                            {
-                                assert!(!mon.workspaces[0].has_windows_or_name());
-                                assert!(!mon.workspaces[1].has_windows_or_name());
-                                mon.workspaces.remove(1);
-                                mon.active_workspace_idx = 0;
-                            }
                             return Some(removed);
                         }
                     }
@@ -3087,6 +3063,10 @@ impl<W: LayoutElement> Layout<W> {
                 mon.insert_workspace(ws, 0, false);
             }
             MonitorSet::NoOutputs { workspaces } => {
+                if workspaces.len() >= 2 {
+                    // Each monitor always has two fixed workspaces, so ignore the named one.
+                    return;
+                }
                 let ws =
                     Workspace::new_with_config_no_outputs(Some(ws_config.clone()), clock, options);
                 workspaces.insert(0, ws);
@@ -3431,9 +3411,7 @@ impl<W: LayoutElement> Layout<W> {
             Some(id) => self
                 .workspaces()
                 .find_map(|(_, _, ws)| ws.has_window(id).then(|| ws.is_floating(id))),
-            None => self
-                .active_workspace()
-                .map(|ws| ws.floating_is_active()),
+            None => self.active_workspace().map(|ws| ws.floating_is_active()),
         }
         .unwrap_or(false);
 
@@ -3730,10 +3708,8 @@ impl<W: LayoutElement> Layout<W> {
                 let should_move = !has_parent && desired_ws_idx != ws_idx;
 
                 if should_move {
-                    let was_active = monitors[mon_idx]
-                        .active_window()
-                        .map(|win| win.id())
-                        == Some(id);
+                    let was_active =
+                        monitors[mon_idx].active_window().map(|win| win.id()) == Some(id);
                     let activate = if was_active {
                         ActivateWindow::Smart
                     } else {

@@ -189,7 +189,6 @@ install_system_files() {
 
     # Application entry and icons.
     $SUDO install -Dm 644 "$RES/rs.bxt.cyri.desktop" /usr/local/share/applications/rs.bxt.cyri.desktop
-    $SUDO install -Dm 644 "$RES/cyri.png" /usr/local/share/icons/hicolor/256x256/apps/cyri.png
     $SUDO install -Dm 644 "$RES/cyri.svg" /usr/local/share/icons/hicolor/scalable/apps/cyri.svg
     echo "  /usr/local/share/applications/rs.bxt.cyri.desktop"
     echo "  /usr/local/share/icons/hicolor/{256x256,scalable}/apps/cyri.{png,svg}"

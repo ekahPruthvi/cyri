@@ -18,8 +18,8 @@ use smithay::input::{tablet, SeatHandler};
 use smithay::output::Output;
 use smithay::utils::{IsAlive, Logical, Point, SERIAL_COUNTER};
 
-use crate::input::AnyStartData;
 use crate::cyri::State;
+use crate::input::AnyStartData;
 
 pub struct MoveGrab {
     start_data: AnyStartData<State>,

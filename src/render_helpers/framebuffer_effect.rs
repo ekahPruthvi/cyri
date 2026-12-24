@@ -1,8 +1,8 @@
 use std::cell::RefCell;
 use std::sync::Once;
 
-use glam::{Mat3, Vec2};
 use cyri_config::CornerRadius;
+use glam::{Mat3, Vec2};
 use smithay::backend::allocator::Fourcc;
 use smithay::backend::renderer::element::{Element, Id, RenderElement};
 use smithay::backend::renderer::gles::{

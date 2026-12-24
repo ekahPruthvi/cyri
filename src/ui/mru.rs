@@ -24,10 +24,10 @@ use smithay::output::Output;
 use smithay::utils::{Logical, Point, Rectangle, Scale, Size, Transform};
 
 use crate::animation::{Animation, Clock};
-use crate::layout::focus_ring::{FocusRing, FocusRingRenderElement};
-use crate::layout::{Layout, LayoutElement as _, LayoutElementRenderElement};
 use crate::cyri::Cyri;
 use crate::cyri_render_elements;
+use crate::layout::focus_ring::{FocusRing, FocusRingRenderElement};
+use crate::layout::{Layout, LayoutElement as _, LayoutElementRenderElement};
 use crate::render_helpers::border::BorderRenderElement;
 use crate::render_helpers::clipped_surface::ClippedSurfaceRenderElement;
 use crate::render_helpers::gradient_fade_texture::GradientFadeTextureRenderElement;

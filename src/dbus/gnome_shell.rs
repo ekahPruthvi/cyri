@@ -4,8 +4,8 @@ use std::str::FromStr;
 use std::sync::{Arc, Mutex, OnceLock};
 
 use anyhow::Context as _;
-use futures_util::StreamExt as _;
 use cyri_config::{Action, Bind, BoundAction, Key, Trigger};
+use futures_util::StreamExt as _;
 use serde::Deserialize;
 use smithay::backend::input::InputTime;
 use smithay::wayland::xdg_activation::XdgActivationState;

@@ -1,5 +1,5 @@
-use knuffel::errors::DecodeError;
 use cyri_ipc::ColumnDisplay;
+use knuffel::errors::DecodeError;
 
 use crate::appearance::{
     BackgroundEffect, BackgroundEffectRule, BlockOutFrom, BorderRule, CornerRadius, ShadowRule,

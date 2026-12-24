@@ -12,5 +12,5 @@ Use an exact version requirement to avoid breaking changes:
 
 ```toml
 [dependencies]
-cyri-ipc = "=26.12.3"
+cyri-ipc = "=26.12.4"
 ```

@@ -8,8 +8,8 @@ use smithay::wayland::shell::wlr_layer::{
 };
 use smithay::wayland::shell::xdg::PopupSurface;
 
-use crate::layer::{MappedLayer, ResolvedLayerRules};
 use crate::cyri::State;
+use crate::layer::{MappedLayer, ResolvedLayerRules};
 use crate::utils::{is_mapped, output_size, send_scale_transform};
 
 impl WlrLayerShellHandler for State {

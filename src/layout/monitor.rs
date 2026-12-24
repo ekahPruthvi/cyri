@@ -19,9 +19,9 @@ use super::workspace::{
 };
 use super::{compute_overview_zoom, ActivateWindow, HitType, LayoutElement, Options};
 use crate::animation::{Animation, Clock};
+use crate::cyri_render_elements;
 use crate::input::swipe_tracker::SwipeTracker;
 use crate::layout::RenderLayer;
-use crate::cyri_render_elements;
 use crate::render_helpers::renderer::CyriRenderer;
 use crate::render_helpers::shadow::ShadowRenderElement;
 use crate::render_helpers::solid_color::SolidColorRenderElement;
@@ -638,19 +638,27 @@ impl<W: LayoutElement> Monitor<W> {
             self.active_workspace_idx -= 1;
         }
 
-        while self.workspaces.len() < 2 {
-            let new_ws = Workspace::new(
-                self.output.clone(),
-                self.clock.clone(),
-                self.options.clone(),
-            );
-            self.workspaces.push(new_ws);
-        }
+        self.ensure_two_workspaces();
 
         self.workspace_switch = None;
         self.clean_up_workspaces();
 
         ws
+    }
+
+    /// Ensures that the monitor always has its two fixed workspaces.
+    pub fn ensure_two_workspaces(&mut self) {
+        while self.workspaces.len() < 2 {
+            let ws = Workspace::new(
+                self.output.clone(),
+                self.clock.clone(),
+                self.options.clone(),
+            );
+            self.workspaces.push(ws);
+        }
+        if self.active_workspace_idx >= self.workspaces.len() {
+            self.active_workspace_idx = 0;
+        }
     }
 
     pub fn insert_workspace(&mut self, mut ws: Workspace<W>, idx: usize, activate: bool) {

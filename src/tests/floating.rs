@@ -1,7 +1,7 @@
 use client::ClientId;
-use insta::assert_snapshot;
 use cyri_config::Config;
 use cyri_ipc::SizeChange;
+use insta::assert_snapshot;
 use smithay::utils::Point;
 use wayland_client::protocol::wl_surface::WlSurface;
 

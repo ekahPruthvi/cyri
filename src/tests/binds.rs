@@ -1,7 +1,7 @@
 use std::fmt::Write as _;
 
-use insta::assert_snapshot;
 use cyri_config::{Action, BoundAction, Config};
+use insta::assert_snapshot;
 use smithay::backend::input::{InputEvent, InputTime, KeyState, Keycode};
 use smithay::input::keyboard::keysyms::{KEY_Shift_L, KEY_Super_L, KEY_q, KEY_w, KEY_KP_1};
 use smithay::input::keyboard::xkb::Keymap;

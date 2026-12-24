@@ -11,9 +11,9 @@ mod imp {
     use std::time::Duration;
 
     use anyhow::{ensure, Context};
-    use gtk::gdk;
     use cyri::animation::Clock;
     use cyri::render_helpers::{resources, shaders};
+    use gtk::gdk;
     use smithay::backend::egl::ffi::egl;
     use smithay::backend::egl::EGLContext;
     use smithay::backend::renderer::gles::{GlesRenderer, GlesTexture};

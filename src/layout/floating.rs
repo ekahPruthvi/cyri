@@ -16,8 +16,8 @@ use super::{
     ConfigureIntent, InteractiveResizeData, LayoutElement, Options, RemovedTile, SizeFrac,
 };
 use crate::animation::{Animation, Clock};
-use crate::layout::RenderLayer;
 use crate::cyri_render_elements;
+use crate::layout::RenderLayer;
 use crate::render_helpers::renderer::CyriRenderer;
 use crate::render_helpers::xray::XrayPos;
 use crate::render_helpers::RenderCtx;
@@ -32,7 +32,7 @@ use crate::window::ResolvedWindowRules;
 pub const DIRECTIONAL_MOVE_PX: f64 = 50.;
 
 /// Padding from the working area edges for the first cascaded window.
-const CASCADE_PADDING_PX: f64 = 5.;
+const CASCADE_PADDING_PX: f64 = 15.;
 /// Diagonal step between cascaded windows.
 const CASCADE_STEP_PX: f64 = 30.;
 

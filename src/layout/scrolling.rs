@@ -17,9 +17,9 @@ use super::tile::{Tile, TileRenderElement, TileRenderSnapshot};
 use super::workspace::{InteractiveResize, ResolvedSize};
 use super::{ConfigureIntent, HitType, InteractiveResizeData, LayoutElement, Options, RemovedTile};
 use crate::animation::{Animation, Clock};
+use crate::cyri_render_elements;
 use crate::input::swipe_tracker::SwipeTracker;
 use crate::layout::{RenderLayer, SizingMode};
-use crate::cyri_render_elements;
 use crate::render_helpers::renderer::CyriRenderer;
 use crate::render_helpers::xray::XrayPos;
 use crate::render_helpers::RenderCtx;
@@ -2497,18 +2497,14 @@ impl<W: LayoutElement> ScrollingSpace<W> {
     }
 
     fn column_data(&self) -> impl Iterator<Item = ColumnData> + '_ {
-        let floating = self
-            .has_floating_column
-            .then_some(ColumnData {
-                width: self.view_size.w,
-            });
+        let floating = self.has_floating_column.then_some(ColumnData {
+            width: self.view_size.w,
+        });
         self.data.iter().copied().chain(floating)
     }
 
     fn column_x(&self, column_idx: usize) -> f64 {
-        self.column_xs(self.column_data())
-            .nth(column_idx)
-            .unwrap()
+        self.column_xs(self.column_data()).nth(column_idx).unwrap()
     }
 
     fn column_xs_in_render_order(
@@ -3870,7 +3866,8 @@ impl<W: LayoutElement> ScrollingSpace<W> {
             }
 
             // Animate the active window into view right away.
-            if !self.floating_column_active && self.columns[self.active_column_idx].contains(window) {
+            if !self.floating_column_active && self.columns[self.active_column_idx].contains(window)
+            {
                 self.animate_view_offset_to_column(None, self.active_column_idx, None);
             }
         }

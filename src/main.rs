@@ -16,10 +16,10 @@ use clap::{CommandFactory, Parser};
 use clap_complete::Shell;
 use clap_complete_nushell::Nushell;
 use cyri::cli::{Cli, CompletionShell, Sub};
+use cyri::cyri::State;
 #[cfg(feature = "dbus")]
 use cyri::dbus;
 use cyri::ipc::client::handle_msg;
-use cyri::cyri::State;
 use cyri::utils::spawning::{
     run_spawnserver, set_cloexec, store_and_increase_nofile_rlimit, CHILD_DISPLAY, CHILD_ENV,
     REMOVE_ENV_RUST_BACKTRACE, REMOVE_ENV_RUST_LIB_BACKTRACE,

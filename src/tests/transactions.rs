@@ -1,13 +1,13 @@
 use std::fmt::Write as _;
 
-use insta::assert_snapshot;
 use cyri_ipc::SizeChange;
+use insta::assert_snapshot;
 use wayland_client::protocol::wl_surface::WlSurface;
 
 use super::client::ClientId;
 use super::*;
-use crate::layout::LayoutElement;
 use crate::cyri::Cyri;
+use crate::layout::LayoutElement;
 
 fn format_window_sizes(cyri: &Cyri) -> String {
     let mut buf = String::new();

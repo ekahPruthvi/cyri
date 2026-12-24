@@ -2,11 +2,11 @@ use std::str::FromStr;
 use std::time::Duration;
 
 use bitflags::bitflags;
-use knuffel::errors::DecodeError;
-use miette::miette;
 use cyri_ipc::{
     ColumnDisplay, LayoutSwitchTarget, PositionChange, SizeChange, WorkspaceReferenceArg,
 };
+use knuffel::errors::DecodeError;
+use miette::miette;
 use smithay::input::keyboard::keysyms::KEY_NoSymbol;
 use smithay::input::keyboard::xkb::{keysym_from_name, KEYSYM_CASE_INSENSITIVE, KEYSYM_NO_FLAGS};
 use smithay::input::keyboard::Keysym;

@@ -1,6 +1,6 @@
 use client::ClientId;
-use insta::assert_snapshot;
 use cyri_config::Config;
+use insta::assert_snapshot;
 use smithay::utils::Point;
 use wayland_client::protocol::wl_surface::WlSurface;
 

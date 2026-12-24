@@ -11,8 +11,8 @@ use smithay::input::SeatHandler;
 use smithay::output::Output;
 use smithay::utils::{Logical, Point, SERIAL_COUNTER};
 
-use crate::layout::workspace::WorkspaceId;
 use crate::cyri::State;
+use crate::layout::workspace::WorkspaceId;
 
 pub struct SpatialMovementGrab {
     start_data: PointerGrabStartData<State>,

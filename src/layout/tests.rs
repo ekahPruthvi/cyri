@@ -1,12 +1,12 @@
 use std::cell::{Cell, OnceCell, RefCell};
 
-use insta::{assert_compact_debug_snapshot, assert_snapshot};
 use cyri_config::utils::Flag;
 use cyri_config::workspace::WorkspaceName;
 use cyri_config::{
     CenterFocusedColumn, FloatOrInt, OutputName, Struts, TabIndicatorLength, TabIndicatorPosition,
     WorkspaceReference,
 };
+use insta::{assert_compact_debug_snapshot, assert_snapshot};
 use proptest::prelude::*;
 use proptest_derive::Arbitrary;
 use smithay::desktop::layer_map_for_output;
@@ -3900,4 +3900,3 @@ proptest! {
         check_ops_with_options(options, ops);
     }
 }
-

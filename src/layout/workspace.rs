@@ -28,8 +28,8 @@ use super::{
     RemovedTile, SizeFrac,
 };
 use crate::animation::Clock;
-use crate::layout::RenderLayer;
 use crate::cyri_render_elements;
+use crate::layout::RenderLayer;
 use crate::render_helpers::renderer::CyriRenderer;
 use crate::render_helpers::shadow::ShadowRenderElement;
 use crate::render_helpers::solid_color::{SolidColorBuffer, SolidColorRenderElement};
@@ -2142,7 +2142,11 @@ impl<W: LayoutElement> Workspace<W> {
         self.scrolling.verify_invariants();
 
         assert_eq!(self.view_size, self.floating.view_size());
-        assert_eq!(self.working_area, self.floating.working_area());
+        assert_eq!(
+            self.floating.working_area(),
+            super::scrolling::compute_working_area(self.working_area, scale, options.layout.struts,),
+            "floating working area must be the workspace working area with struts applied"
+        );
         assert_eq!(&self.clock, self.floating.clock());
         assert!(Rc::ptr_eq(&self.options, self.floating.options()));
         self.floating.verify_invariants();

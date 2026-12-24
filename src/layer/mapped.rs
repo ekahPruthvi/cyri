@@ -9,8 +9,8 @@ use smithay::wayland::shell::wlr_layer::{ExclusiveZone, Layer};
 
 use super::ResolvedLayerRules;
 use crate::animation::Clock;
-use crate::layout::shadow::Shadow;
 use crate::cyri_render_elements;
+use crate::layout::shadow::Shadow;
 use crate::render_helpers::background_effect::BackgroundEffectElement;
 use crate::render_helpers::renderer::CyriRenderer;
 use crate::render_helpers::shadow::ShadowRenderElement;

@@ -1,11 +1,11 @@
 use std::str::FromStr;
 
+use cyri_ipc::{ConfiguredMode, HSyncPolarity, Transform, VSyncPolarity};
 use knuffel::ast::SpannedNode;
 use knuffel::decode::Context;
 use knuffel::errors::DecodeError;
 use knuffel::traits::ErrorSpan;
 use knuffel::Decode;
-use cyri_ipc::{ConfiguredMode, HSyncPolarity, Transform, VSyncPolarity};
 
 use crate::gestures::HotCorners;
 use crate::{Color, FloatOrInt, LayoutPart};
