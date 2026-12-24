@@ -45,7 +45,7 @@ This does not impact performance, but helps avoid a lot of edge cases in the cod
 
 This is cyri state that is not immediately apparent from looking at the screen. This is not bad per se, but you should carefully consider how to reduce the surprise factor.
 
-- For example, when a monitor disconnects, all its workspaces move to another connected monitor. In order to be able to restore these workspaces when the first monitor connects again, these workspaces keep the knowledge of which was their *original monitor*—this is an example of invisible state, since you can't tell it in any way by looking at the screen. This can have surprising consequences: imagine disconnecting a monitor at home, going to work, completely rearranging the windows there, then coming back home, and suddenly some random workspaces end up on your home monitor. In order to reduce this surprise factor, whenever a new window appears on a workspace, that workspace resets its *original monitor* to its current monitor. This way, the workspaces you actively worked on remain where they were.
+- Each monitor always has two fixed workspaces: workspace 1 for floating windows and workspace 2 for tiled windows. When a monitor disconnects, its floating and tiled windows move to the matching workspaces on another connected monitor. When the monitor connects again, it gets fresh workspace 1 and workspace 2. This can be surprising because the moved windows do not automatically return to the reconnected monitor.
 - For example, cyri preserves the view position whenever a window appears, or whenever a window goes full-screen, to restore it afterward. This way, dealing with temporary things like dialogs opening and closing, or toggling full-screen, becomes less annoying, since it doesn't mess up the view position. This is also invisible state, as you cannot tell by looking at the screen where closing a window will restore the view position. If taken to the extreme (previous view position saved forever for every open window), this can be surprising, as closing long-running windows would result in the view shifting around pretty much randomly. To reduce this surprise factor, cyri remembers only one last view position per workspace, and forgets this stored view position upon window focus change.
 
 ### Consider all edge cases.
@@ -91,9 +91,9 @@ Here are some design considerations for the window layout logic.
     Fullscreen windows aren't on some "special" layer that covers everything; instead, they are normal tiles that you can switch away from, without disturbing the fullscreen status.
 
     Of course, you do want to cover your entire monitor when focused on a fullscreen window.
-    This is specifically hardcoded into the logic: when the view is stationary on a focused fullscreen window, the top layer-shell layer and the floating windows hide away.
+    This is specifically hardcoded into the logic: when the view is stationary on a focused fullscreen window, it covers the floating column and the top layer-shell layer.
 
-    This is also why fullscreening a floating window makes it go into the scrolling layout.
+    This is also why fullscreening a floating window makes it go into the scrolling layout, and why it moves to workspace 2 (the tiled workspace).
 
 ## Default config
 
@@ -125,7 +125,7 @@ The default screenshot-path matches GNOME Shell.
 
 Default window rules are limited to fixing known severe issues (WezTerm) and doing something the absolute majority likely wants (make Firefox Picture-in-Picture player floating—it can't do that on its own currently, maybe the pip protocol will change that).
 
-The default binds largely come from my own experience using PaperWM, and from other compositors.
+The default binds come from PaperWM and from other compositors.
 They assume QWERTY.
 The binds are ordered in a way to gradually introduce you to different bind configuration concepts.
 

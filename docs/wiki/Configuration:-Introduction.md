@@ -18,8 +18,9 @@ You can find documentation for various sections of the config on these wiki page
 
 ### Loading
 
-Cyri will load configuration from `/var/lib/cynager/niri/config.kdl`.
-If this file is missing, cyri will create `/tmp/cyri.kdl` with the contents of [the default configuration file](https://github.com/ekahPruthvi/cyri/blob/main/resources/default-config.kdl), which are embedded into the cyri binary at build time, and start with that.
+Cyri loads its configuration from `/var/lib/cynager/niri/config.kdl` when that file exists.
+If it is missing, cyri uses `/tmp/cyri.kdl` and creates it with the contents of [the default configuration file](https://github.com/ekahPruthvi/cyri/blob/main/resources/default-config.kdl) if it does not exist yet.
+The default configuration is embedded into the cyri binary at build time.
 Please use the default configuration file as the starting point for your custom configuration.
 
 The configuration is live-reloaded.
@@ -138,7 +139,6 @@ A notable exception is [`binds {}`](./Configuration:-Key-Bindings.md): they do n
 ### Breaking Change Policy
 
 As a rule, cyri updates should not break existing config files.
-(For example, the default config from cyri v0.1.0 still parses fine on v25.02 as I'm writing this.)
 
 Exceptions can be made for parsing bugs.
 For example, cyri used to accept multiple binds to the same key, but this was not intended and did not do anything (the first bind was always used).

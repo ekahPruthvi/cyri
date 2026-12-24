@@ -9,7 +9,6 @@ layout {
     gaps 16
     center-focused-column "never"
     always-center-single-column
-    empty-workspace-above-first
     default-column-display "tabbed"
     background-color "#003300"
     fullscreen-backdrop-color "#000000ff"
@@ -98,7 +97,10 @@ layout {
 }
 ```
 
-<sup>Since: 25.11</sup> You can override these settings for specific [outputs](./Configuration:-Outputs.md#layout-config-overrides) and [named workspaces](./Configuration:-Named-Workspaces.md#layout-config-overrides).
+<sup>Since: 25.11</sup> You can override these settings for specific [outputs](./Configuration:-Outputs.md#layout-config-overrides).
+
+> [!NOTE]
+> `workspace {}` blocks in the config are ignored. Each monitor always has exactly two workspaces, and layout overrides apply only to outputs.
 
 ### `gaps`
 
@@ -140,21 +142,6 @@ If set, cyri will always center a single column on a workspace, regardless of th
 ```kdl
 layout {
     always-center-single-column
-}
-```
-
-### `empty-workspace-above-first`
-
-<sup>Since: 25.01</sup>
-
-> [!NOTE]
-> This option has no effect now that every monitor always has exactly two workspaces: workspace 1 for floating windows and workspace 2 for tiled windows.
-
-If set, cyri will always add an empty workspace at the very start, in addition to the empty workspace at the very end.
-
-```kdl
-layout {
-    empty-workspace-above-first
 }
 ```
 

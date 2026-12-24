@@ -11,5 +11,5 @@ If you're not already here, check out our new wiki website! https://ekahPruthvi.
 ---
 
 The documentation is open to contribution, see [Documenting cyri](./Development:-Documenting-cyri.md).
-Please discuss bigger changes in [our Matrix room](https://matrix.to/#/#niri:matrix.org) first!
+Please discuss bigger changes in a [GitHub issue](https://github.com/ekahPruthvi/cyri/issues) first.
 The wiki is generated from files in the `docs/wiki/` folder of the repository, so you can open a pull request modifying it there.

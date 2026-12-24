@@ -66,17 +66,15 @@ Keep in mind that you can run many Electron apps such as VSCode or Discord nativ
 A combination of factors:
 
 - Integrating Xwayland is quite a bit of work, as the compositor needs to implement parts of an X11 window manager.
-- You need to appease the X11 ideas of windowing, whereas for cyri I want to have the best code for Wayland.
+- You need to appease the X11 ideas of windowing, whereas cyri aims for clean Wayland-first code.
 - cyri doesn't have a good global coordinate system required by X11.
 - You tend to get an endless stream of X11 bugs that take further time and effort away from other tasks.
 - There aren't actually that many X11-only clients nowadays, and xwayland-satellite takes perfect care of most of those.
-- cyri isn't a Big Serious Desktop Environment which Must Support All Use Cases (and is Backed By Some Corporation).
+- cyri is not a big desktop environment that tries to support every use case.
 
-All in all, the situation works out in favor of avoiding Xwayland integration.
+All in all, the situation works out in favor of avoiding built-in Xwayland integration.
 
-<sup>Since: 25.08</sup> cyri has seamless built-in xwayland-satellite integration that by and large works as well as built-in Xwayland in other compositors, solving the hurdle of having to set it up manually.
-
-I wouldn't be too surprised if, down the road, xwayland-satellite becomes the standard way of integrating Xwayland into new compositors, since it takes on the bulk of the annoying work, and isolates the compositor from misbehaving clients.
+Cyri integrates with xwayland-satellite, as described in [the Xwayland wiki page](./Xwayland.md).
 
 ### Can I enable blur behind semitransparent windows?
 
@@ -85,16 +83,14 @@ See the [window effects](./Window-Effects.md) wiki page.
 
 ### Can I make a window sticky / pinned / always on top / appear on all workspaces?
 
-Not yet, follow/upvote [this issue](https://github.com/niri-wm/niri/issues/932).
-
-You can emulate this with a script that uses the cyri IPC.
-For example, [cyrius](https://git.sr.ht/~tsdh/cyrius) seems to have this feature (`toggle-follow-mode`).
+Cyri has no built-in setting to make a window sticky or always on top.
+Because each monitor has only two fixed workspaces, you can script some behavior through the [cyri IPC](./IPC.md).
 
 ### How do I make the Bitwarden window in Firefox open as floating?
 
 Firefox seems to first open the Bitwarden window with a generic Firefox title, and only later change the window title to Bitwarden, so you can't effectively target it with an `open-floating` window rule.
 
-You'll need to use a script, for example [this one](https://github.com/niri-wm/niri/discussions/1599) or other ones (search cyri issues and discussions for Bitwarden).
+You'll need to use a script that listens to the [cyri IPC event stream](./IPC.md), waits for the firewall prompt to appear, and then changes it to floating, for example with `set-window-floating`.
 
 ### Can I open a window directly in the current column / in the same column as another window?
 
@@ -104,7 +100,7 @@ Listen to the event stream for a new window opening, then call an action like `c
 Adding this directly to cyri is challenging:
 
 - The act of "opening a window directly in some column" by itself is quite involved. Cyri will have to compute the exact initial window size provided how other windows in a column would resize in response. This logic exists, but it isn't directly pluggable to the code computing a size for a new window. Then, it'll need to handle all sorts of edge cases like the column disappearing, or new windows getting added to the column, before the target window had a chance to appear.
-- How do you indicate if a new window should spawn in an existing column (and in which one), as opposed to a new column? Different people seem to have different needs here (including very complex rules based on parent PID, etc.), and it's very unclear design-wise what kind of (simple) setting is actually needed and would be useful. See also https://github.com/niri-wm/niri/discussions/1125.
+- How do you indicate if a new window should spawn in an existing column (and in which one), as opposed to a new column? Different people seem to have different needs here (including very complex rules based on parent PID, etc.), and it's very unclear design-wise what kind of (simple) setting is actually needed and would be useful. See also the [cyri issues](https://github.com/ekahPruthvi/cyri/issues) for related discussions.
 
 ### Why does moving the mouse against a monitor edge focus the next window, but only sometimes?
 

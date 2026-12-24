@@ -1,43 +1,42 @@
 ## Quick start
 
-Use these commands to install cyri with [Dux Modular Shell](https://github.com/duxlabs-dev/dux-shell) for a fairly out-of-the-box experience.
+The recommended way to build and install cyri is to use the setup script from the repository root.
+Install the build dependencies from the [Building](#building) section first, then run the script as your normal user:
 
-Fedora:
-```
-sudo dnf copr enable duxlabs/dms
-sudo dnf install cyri dms
-systemctl --user add-wants cyri.service dms
-```
-
-Arch Linux:
-```
-sudo pacman -Syu cyri xwayland-satellite xdg-desktop-portal-gnome xdg-desktop-portal-gtk alacritty dux-shell matugen cava qt6-multimedia-ffmpeg
-systemctl --user add-wants cyri.service dms
+```sh
+cargo build --release
+./scripts/setup-cyri-session.sh
 ```
 
-Ubuntu 25.10 and above:
-```
-sudo add-apt-repository ppa:duxlabs/dux-repo
-sudo add-apt-repository ppa:duxlabs/dms
-sudo apt update
-sudo apt install cyri dms
-```
+The script installs cyri, `cyri-session`, the display manager entry, icons, portals config, and systemd or dinit units under `/usr/local`.
+It also installs portal packages and sets up dark or light mode for GTK.
+Use `--dark` or `--light` to pick the color scheme, `--theme NAME` to pick a GTK theme, `--binary PATH` to install an existing binary, and `--skip-build` or `--skip-packages` to skip those steps.
 
-After running these commands, log out, choose Cyri in your display manager, and log back in.
+After running the script, log out, choose Cyri in your display manager, and log back in.
 Or, if not using a display manager, run `cyri-session` on a TTY.
 
-The default cyri config will run Waybar, so you might get two bars on screen.
-To fix this, stop Waybar with `pkill waybar` command, then open `~/.config/cyri/config.kdl` and delete the `spawn-at-startup "waybar"` line.
+Cyri loads its config from `/var/lib/cynager/niri/config.kdl`.
+If that file is missing, cyri uses `/tmp/cyri.kdl` and creates it with the default config if it does not exist yet.
+The default config starts Waybar, so you might get two bars on screen.
+To fix this, stop Waybar with `pkill waybar`, then edit your config and delete the `spawn-at-startup "waybar"` line.
+
+You can update after a code change with `./scripts/update-cyri.sh`, and remove cyri with `./scripts/uninstall-cyri.sh`.
 
 Check the Dux Modular Shell's [compositor setup page](https://duxlabs.dev/docs/dms/compositors#cyri-configuration) to learn how to configure DMS-specific binds and other cyri integrations.
 
 ## Slower and more considered start
 
-The easiest way to get cyri is to install one of the distribution packages.
-Here are some of them: [Fedora COPR](https://copr.fedorainfracloud.org/coprs/yalter/niri/) and [nightly COPR](https://copr.fedorainfracloud.org/coprs/yalter/niri-git/) (which I maintain myself), [NixOS Flake](https://github.com/epireyn/niri-flake) (maintained fork of [sodiboo/cyri-flake](https://github.com/sodiboo/niri-flake)), and some more from repology below, including a [pacstall package](https://pacstall.dev/packages/niri/) for Debian-based distros.
-See the [Building](#building) section if you'd like to compile cyri yourself and the [Packaging cyri](./Packaging-cyri.md) page if you want to package cyri.
+Cyri is built from this repository; see the [Building](#building) section to compile cyri yourself and the [Packaging cyri](./Packaging-cyri.md) page if you want to package it.
+You can also use the setup scripts for a local install under `/usr/local`.
 
-[![Packaging status](https://repology.org/badge/vertical-allrepos/niri.svg)](https://repology.org/project/niri/versions)
+The `scripts/` folder has three helper scripts:
+
+- `./scripts/setup-cyri-session.sh [--dark|--light] [--theme NAME] [--binary PATH] [--skip-build] [--skip-packages]` installs cyri, session files, portals, themes, and systemd or dinit units for the first time.
+- `./scripts/update-cyri.sh [--binary PATH] [--skip-build]` rebuilds and installs updated cyri files without touching packages, themes, or GTK settings.
+- `./scripts/uninstall-cyri.sh [--keep-config] [--dry-run]` removes cyri from user files and system paths. `--keep-config` keeps `~/.config/cyri` and `~/.local/share/cyri`.
+
+Run the scripts as your normal user, not as root. They ask for sudo when needed.
+Log out and back in after running a script.
 
 After installing, start cyri from your display manager like GDM.
 Press <kbd>Super</kbd><kbd>T</kbd> to run a terminal ([Alacritty]) and <kbd>Super</kbd><kbd>D</kbd> to run an application launcher ([fuzzel]).
@@ -62,12 +61,13 @@ Finally, the [Xwayland](./Xwayland.md) page explains how to run X11 applications
 
 ### Desktop environments
 
-Some desktop environments and shells work with cyri and can give a more out-of-the-box experience:
+Cyri is a compositor, not a full desktop environment, so you need a shell or panel for a complete desktop.
+Some desktop shells that work with cyri are:
 
-- [LXQt](https://lxqt-project.org/) officially supports cyri, see [their wiki](https://github.com/lxqt/lxqt/wiki/ConfigWaylandSettings#general) for details on setting it up.
-- Many [XFCE](https://www.xfce.org/) components work on Wayland, including cyri. See [their wiki](https://wiki.xfce.org/releng/wayland_roadmap#component_specific_status) for details.
-- There are complete desktop shells that support cyri, for example [Dux Modular Shell](https://github.com/duxlabs-dev/dux-shell) and [Noctalia](https://github.com/noctalia-dev/noctalia-shell).
-- You can run a [COSMIC](https://system76.com/cosmic/) session with cyri using [cosmic-ext-extra-sessions](https://github.com/Drakulix/cosmic-ext-extra-sessions).
+- [Dux Modular Shell](https://github.com/duxlabs-dev/dux-shell)
+- [Noctalia](https://github.com/noctalia-dev/noctalia-shell)
+
+You can also use other Wayland panels, bars, notification daemons, and launchers that support layer-shell.
 
 ### Default applications
 
@@ -107,7 +107,7 @@ crw-rw-rw-@ 226,129 root 14 мая 07:07 renderD129
 
 You will likely have one `render` device and two `card` devices.
 
-Open the cyri config file at `~/.config/cyri/config.kdl` and put your `render` device path like this:
+Open the cyri config file at `/var/lib/cynager/niri/config.kdl` (or `/tmp/cyri.kdl` when the first file is missing) and put your `render` device path like this:
 
 ```kdl
 debug {
@@ -153,16 +153,16 @@ The general system is: if a hotkey switches somewhere, then adding <kbd>Ctrl</kb
 | <kbd>Mod</kbd><kbd>Ctrl</kbd><kbd>K</kbd> or <kbd>Mod</kbd><kbd>Ctrl</kbd><kbd>↑</kbd> | Move the focused window above in a column |
 | <kbd>Mod</kbd><kbd>Shift</kbd><kbd>H</kbd><kbd>J</kbd><kbd>K</kbd><kbd>L</kbd> or <kbd>Mod</kbd><kbd>Shift</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>↑</kbd><kbd>→</kbd> | Focus the monitor to the side |
 | <kbd>Mod</kbd><kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>H</kbd><kbd>J</kbd><kbd>K</kbd><kbd>L</kbd> or <kbd>Mod</kbd><kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>↑</kbd><kbd>→</kbd> | Move the focused column to the monitor to the side |
-| <kbd>Mod</kbd><kbd>U</kbd> or <kbd>Mod</kbd><kbd>PageDown</kbd> | Switch to the workspace below |
-| <kbd>Mod</kbd><kbd>I</kbd> or <kbd>Mod</kbd><kbd>PageUp</kbd> | Switch to the workspace above |
-| <kbd>Mod</kbd><kbd>Ctrl</kbd><kbd>U</kbd> or <kbd>Mod</kbd><kbd>Ctrl</kbd><kbd>PageDown</kbd> | Move the focused column to the workspace below |
-| <kbd>Mod</kbd><kbd>Ctrl</kbd><kbd>I</kbd> or <kbd>Mod</kbd><kbd>Ctrl</kbd><kbd>PageUp</kbd> | Move the focused column to the workspace above |
-| <kbd>Mod</kbd><kbd>Shift</kbd><kbd>U</kbd> or <kbd>Mod</kbd><kbd>Shift</kbd><kbd>PageDown</kbd> | Move the focused workspace down |
-| <kbd>Mod</kbd><kbd>Shift</kbd><kbd>I</kbd> or <kbd>Mod</kbd><kbd>Shift</kbd><kbd>PageUp</kbd> | Move the focused workspace up |
+| <kbd>Mod</kbd><kbd>U</kbd> or <kbd>Mod</kbd><kbd>PageDown</kbd> | Switch to workspace 2 (tiled workspace) |
+| <kbd>Mod</kbd><kbd>I</kbd> or <kbd>Mod</kbd><kbd>PageUp</kbd> | Switch to workspace 1 (floating workspace) |
+| <kbd>Mod</kbd><kbd>Ctrl</kbd><kbd>U</kbd> or <kbd>Mod</kbd><kbd>Ctrl</kbd><kbd>PageDown</kbd> | Move the focused column to workspace 2 |
+| <kbd>Mod</kbd><kbd>Ctrl</kbd><kbd>I</kbd> or <kbd>Mod</kbd><kbd>Ctrl</kbd><kbd>PageUp</kbd> | Move the focused column to workspace 1 |
 | <kbd>Mod</kbd><kbd>[</kbd> | Consume or expel the focused window to the left |
 | <kbd>Mod</kbd><kbd>]</kbd> | Consume or expel the focused window to the right |
 | <kbd>Mod</kbd><kbd>R</kbd> and <kbd>Mod</kbd><kbd>Shift</kbd><kbd>R</kbd> | Toggle between preset column widths forward and back |
-| <kbd>Mod</kbd><kbd>M</kbd> | Maximize window |
+| <kbd>Mod</kbd><kbd>F</kbd> | Maximize column |
+| <kbd>Mod</kbd><kbd>M</kbd> | Maximize window to screen edges |
+| <kbd>Mod</kbd><kbd>W</kbd> | Toggle tabbed display for the focused column |
 | <kbd>Mod</kbd><kbd>C</kbd> | Center column within view |
 | <kbd>Mod</kbd><kbd>-</kbd> | Decrease column width by 10% |
 | <kbd>Mod</kbd><kbd>=</kbd> | Increase column width by 10% |
@@ -208,12 +208,12 @@ For example, you can replace systemd integration with dinit integration using `c
 
 ### NixOS/Nix
 
-We have a community-maintained flake which provides a devshell with required dependencies. Use `nix build` to build cyri, and then run `./results/bin/cyri`.
+The repository includes a Nix flake that provides a devshell with the required dependencies. Use `nix build` to build cyri, and then run `./result/bin/cyri`.
 
 If you're not on NixOS, you may need [NixGL](https://github.com/nix-community/nixGL) to run the resulting binary:
 
 ```sh
-nix run --impure github:guibou/nixGL -- ./results/bin/cyri
+nix run --impure github:guibou/nixGL -- ./result/bin/cyri
 ```
 
 ### Manual Installation
@@ -222,8 +222,7 @@ If installing directly without a package, the recommended file destinations are 
 In this case, put the files in the directories indicated in the table below.
 These may vary depending on your distribution.
 
-Don't forget to make sure that the path to `cyri` in cyri.service is correct.
-This defaults to `/usr/bin/cyri`.
+The service starts `cyri` from `PATH`. Installing cyri in `/usr/local/bin` works with the default service file; if you install it elsewhere, update `ExecStart` in `cyri.service`.
 
 | File | Destination |
 | ---- | ----------- |
@@ -231,13 +230,15 @@ This defaults to `/usr/bin/cyri`.
 | `resources/cyri-session` | `/usr/local/bin/` |
 | `resources/cyri.desktop`  | `/usr/local/share/wayland-sessions/` |
 | `resources/cyri-portals.conf` | `/usr/local/share/xdg-desktop-portal/` |
-| `resources/cyri.service` (systemd) | `/etc/systemd/user/` |
-| `resources/cyri-shutdown.target` (systemd) | `/etc/systemd/user/` |
-| `resources/dinit/cyri` (dinit) | `/etc/dinit.d/user/` |
-| `resources/dinit/cyri.target` (dinit) | `/etc/dinit.d/user/` |
+| `resources/cyri.service` (systemd) | `/usr/local/lib/systemd/user/` |
+| `resources/cyri-shutdown.target` (systemd) | `/usr/local/lib/systemd/user/` |
+| `resources/dinit/cyri` (dinit) | `/usr/local/lib/dinit.d/user/` |
+| `resources/dinit/cyri.target` (dinit) | `/usr/local/lib/dinit.d/user/` |
 | `resources/rs.bxt.cyri.desktop` | `/usr/local/share/applications/` |
 | `resources/cyri.png` | `/usr/local/share/icons/hicolor/256x256/apps/` |
 | `resources/cyri.svg` | `/usr/local/share/icons/hicolor/scalable/apps/` |
+
+The `scripts/setup-cyri-session.sh` script installs these files for you.
 
 [Alacritty]: https://github.com/alacritty/alacritty
 [fuzzel]: https://codeberg.org/dnkl/fuzzel

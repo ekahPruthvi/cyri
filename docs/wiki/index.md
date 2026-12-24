@@ -1,6 +1,6 @@
 <div class="retro-hero">
   <div class="retro-hero__text">
-    <p class="retro-kicker">// scrollable-tiling wayland compositor</p>
+    <p class="retro-kicker">// cascading compositor</p>
     <h1>cyri.</h1>
     <p>Windows live in columns on an endless strip. Open a window, and nothing else resizes. Every monitor keeps its own strip and its own workspaces.</p>
     <a class="retro-btn" href="Getting-Started.html">Get started</a>
@@ -24,7 +24,7 @@
     <div class="retro-card__bar"><span class="retro-dots"><i></i><i></i></span><span>getting-started.md</span></div>
     <div class="retro-card__body">
       <h3>Getting Started</h3>
-      <p>Install cyri, start a session, and make your first config. Find the packages and files you need.</p>
+      <p>Build and install cyri, start a session, and make your first config. Find the setup steps and files you need.</p>
       <span class="retro-card__btn">View page</span>
     </div>
   </a>
@@ -32,7 +32,7 @@
     <div class="retro-card__bar"><span class="retro-dots"><i></i><i></i></span><span>workspaces.md</span></div>
     <div class="retro-card__body">
       <h3>Workspaces</h3>
-      <p>Learn how workspaces are arranged, named, and moved between outputs. Keep your layout across monitors.</p>
+      <p>Learn how each monitor uses two fixed workspaces: workspace 1 for floating windows and workspace 2 for tiled windows.</p>
       <span class="retro-card__btn">View page</span>
     </div>
   </a>
@@ -56,9 +56,23 @@
 
 ## About
 
-cyri is a Wayland compositor built around scrollable tiling.
+cyri is a cascading compositor built around scrollable tiling.
 Windows are arranged in columns on an infinite strip going to the right.
 Every monitor has its own separate window strip, so windows never overflow onto an adjacent monitor.
+Each monitor also has two fixed workspaces: workspace 1 for floating windows and workspace 2 for tiled windows.
+Floating windows open in a cascade and live in their own floating column at the right end of the strip.
+
+<table class="retro-screenshots">
+  <tr>
+    <td colspan="2" align="center"><img src="_assets/screenshots/notification.png" alt="Notification bar"></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="_assets/screenshots/show-desktop.png" alt="Show desktop"></td>
+    <td align="center"><img src="_assets/screenshots/cascading.png" alt="Cascading windows"></td>
+  </tr>
+</table>
+
+Cyri is based on [niri](https://github.com/YaLTeR/niri) by [YaLTeR](https://github.com/YaLTeR).
 
 Check out the [configuration introduction](Configuration:-Introduction.md) to start customizing,
 or read the [design principles](Development:-Design-Principles.md) to see how cyri works.

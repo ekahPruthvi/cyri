@@ -463,6 +463,33 @@ body {
   border: 1px solid var(--retro-black);
 }
 
+.md-typeset table.retro-screenshots {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  border: 2px solid var(--retro-black);
+  box-shadow: 6px 6px 0 var(--retro-black);
+  background: var(--retro-white);
+  display: table;
+  overflow: visible;
+  margin: 1.5rem 0;
+}
+
+.md-typeset table.retro-screenshots td {
+  border: 2px solid var(--retro-black);
+  padding: 0.65rem;
+  vertical-align: middle;
+  text-align: center;
+}
+
+.md-typeset table.retro-screenshots img {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 0;
+  box-shadow: 3px 3px 0 var(--retro-black);
+}
+
 .md-typeset .admonition,
 .md-typeset details {
   background: var(--retro-white);

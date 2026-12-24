@@ -3,15 +3,15 @@ First, for creating a cyri package, see the [Packaging](./Packaging-cyri.md) pag
 
 ### Configuration
 
-Cyri will load configuration from `$XDG_CONFIG_HOME/cyri/config.kdl` or `~/.config/cyri/config.kdl`, falling back to `/etc/cyri/config.kdl`.
-If both of these files are missing, cyri will create `$XDG_CONFIG_HOME/cyri/config.kdl` with the contents of [the default configuration file](https://github.com/ekahPruthvi/cyri/blob/main/resources/default-config.kdl), which are embedded into the cyri binary at build time.
+Cyri loads its configuration from `/var/lib/cynager/niri/config.kdl`.
+If that file is missing, cyri uses `/tmp/cyri.kdl` instead and creates it with the contents of [the default configuration file](https://github.com/ekahPruthvi/cyri/blob/main/resources/default-config.kdl) on first start.
+The default config is embedded into the cyri binary at build time.
 
-This means that you can customize your distribution defaults by creating `/etc/cyri/config.kdl`.
-When this file is present, cyri *will not* automatically create a config at `~/.config/cyri/`, so you'll need to direct your users how to do it themselves.
+Keep in mind that we update the default config in new releases, so distributions that ship a custom config should inspect and apply relevant changes too.
 
-Keep in mind that we update the default config in new releases, so if you have a custom `/etc/cyri/config.kdl`, you likely want to inspect and apply the relevant changes too.
-
-The default configuration locations can be overridden with the `CYRI_CONFIG` environment variable.
+Use `--config <path>`, `-c <path>`, or the `CYRI_CONFIG` environment variable to use a different config path.
+`--config` takes precedence over `CYRI_CONFIG`.
+An empty `CYRI_CONFIG` is ignored, and a `--config` or `CYRI_CONFIG` path that does not exist means no config is loaded from that path.
 
 <sup>Since: 26.04</sup> You can also change the configuration path at runtime via the cyri IPC or using the command `cyri msg action load-config-file --path <path-to-config.kdl>`.
 

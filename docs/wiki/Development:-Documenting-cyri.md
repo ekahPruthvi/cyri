@@ -1,7 +1,7 @@
 cyri's documentation files are found in `docs/wiki/` and should be viewable and browsable in at least three systems:
 
 - The GitHub repo's markdown file preview
-- [The GitHub repo's wiki](https://github.com/niri-wm/niri/wiki)
+- [The GitHub repo's wiki](https://github.com/ekahPruthvi/cyri/wiki)
 - [The documentation site](https://ekahPruthvi.github.io/cyri/)
 
 ## The GitHub repo's wiki

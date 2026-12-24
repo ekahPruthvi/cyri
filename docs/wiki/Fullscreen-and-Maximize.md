@@ -37,6 +37,7 @@ Fullscreen windows cover the entire screen.
 Similarly to maximize-to-edges, windows are aware of their fullscreen status, and can respond by hiding their titlebars or other parts of the UI.
 
 Cyri renders a solid black backdrop behind fullscreen windows.
+You can change this color with the [`fullscreen-backdrop-color`](./Configuration:-Layout.md#fullscreen-backdrop-color) layout option.
 This backdrop helps match the screen size when the window itself remains too small (e.g. if you try to fullscreen a fixed-size dialog window), which is the behavior [defined by the Wayland protocol](https://wayland.app/protocols/xdg-shell#xdg_toplevel:request:set_fullscreen).
 
 When a fullscreen window is focused and not animating, it will cover floating windows and the top layer-shell layer.
@@ -49,8 +50,12 @@ You can make a window open fullscreen, or prevent a window from fullscreening up
 ## Common behaviors across fullscreen and maximize
 
 Fullscreen or maximized-to-edges windows can only be in the scrolling layout.
-So if you try to fullscreen or maximize a [floating window](./Floating-Windows.md), it'll move into the scrolling layout.
-Then, unfullscreening/unmaximizing will bring it back into the floating layout automatically.
+So if you try to fullscreen or maximize a [floating window](./Floating-Windows.md), it moves into the scrolling layout.
+A fullscreen window also moves to workspace 2 (the tiled workspace) unless it is a dialog with a parent window.
+Then, unfullscreening/unmaximizing brings it back into the floating layout automatically and returns it to workspace 1.
+
+This means workspace 1 can hold floating windows and workspace 2 can hold tiled and fullscreen windows.
+See [Workspaces](./Workspaces.md) for the fixed two-workspace model.
 
 Thanks to scrollable tiling, fullscreen and maximized windows remain a normal participant of the layout: you can scroll left and right from them and see other windows, including the [floating column](./Floating-Windows.md).
 

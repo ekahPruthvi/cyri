@@ -1,6 +1,6 @@
 # This flake file is community maintained
 {
-  description = "Cyri: A scrollable-tiling Wayland compositor.";
+  description = "Cyri: A cascading Wayland compositor.";
 
   inputs.nixpkgs.url = "https://channels.nixos.org/nixpkgs-unstable/nixexprs.tar.zst";
 
@@ -154,7 +154,7 @@
           };
 
           meta = {
-            description = "Scrollable-tiling Wayland compositor";
+            description = "Cascading Wayland compositor";
             homepage = "https://github.com/ekahPruthvi/cyri";
             license = lib.licenses.gpl3Only;
             mainProgram = "cyri";

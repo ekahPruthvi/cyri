@@ -499,20 +499,21 @@ binds {
     // ...
 
     // Move a column to a new workspace inserted right below or above the current one.
+    // This has no effect in cyri: each monitor has only two fixed workspaces.
     Mod+Ctrl+Shift+Page_Down { move-column-to-new-workspace-below; }
     Mod+Ctrl+Shift+Page_Up   { move-column-to-new-workspace-above; }
     Mod+Ctrl+Shift+U         { move-column-to-new-workspace-below; }
     Mod+Ctrl+Shift+I         { move-column-to-new-workspace-above; }
 
     // Move the whole workspace up or down in the workspace list.
-    // Useful to put workspaces together to switch back and forth with one bind.
+    // This has no effect in cyri: workspaces cannot be reordered.
     Mod+Shift+Page_Down { move-workspace-down; }
     Mod+Shift+Page_Up   { move-workspace-up; }
     Mod+Shift+U         { move-workspace-down; }
     Mod+Shift+I         { move-workspace-up; }
 
     // You can move a whole workspace to another monitor.
-    // Useful when you connect a new monitor and want to move some work there.
+    // This has no effect in cyri: workspaces cannot be moved between monitors.
     Super+Shift+Alt+Left  { move-workspace-to-monitor-left; }
     Super+Shift+Alt+Down  { move-workspace-to-monitor-down; }
     Super+Shift+Alt+Up    { move-workspace-to-monitor-up; }
@@ -554,14 +555,12 @@ binds {
     // Mod+TouchpadScrollDown { spawn-sh "wpctl set-volume @DEFAULT_AUDIO_SINK@ 0.02+"; }
     // Mod+TouchpadScrollUp   { spawn-sh "wpctl set-volume @DEFAULT_AUDIO_SINK@ 0.02-"; }
 
-    // You can refer to workspaces by index. However, keep in mind that
-    // cyri is a dynamic workspace system, so these commands are kind of
-    // "best effort". Trying to refer to a workspace index bigger than
-    // the current workspace count will instead refer to the bottommost
-    // (empty) workspace.
+    // You can refer to workspaces by index. Each monitor always has two
+    // fixed workspaces: workspace 1 for floating windows and workspace 2
+    // for tiled windows. Index 1 focuses workspace 1, and index 2 focuses
+    // workspace 2. Indices 3 and higher also focus workspace 2.
     //
-    // For example, with 2 workspaces + 1 empty, indices 3, 4, 5 and so on
-    // will all refer to the 3rd workspace.
+    // Workspaces cannot be created, reordered, or moved between monitors.
     Mod+1 { focus-workspace 1; }
     Mod+2 { focus-workspace 2; }
     Mod+3 { focus-workspace 3; }

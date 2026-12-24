@@ -1,6 +1,6 @@
 //! Window layout logic.
 //!
-//! Cyri implements scrollable tiling with dynamic workspaces. The scrollable tiling is mostly
+//! Cyri implements scrollable tiling with fixed workspaces. The scrollable tiling is mostly
 //! orthogonal to any particular workspace system, though outputs living in separate coordinate
 //! spaces suggest per-output workspaces.
 //!

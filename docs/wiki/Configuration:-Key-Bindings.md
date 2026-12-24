@@ -590,34 +590,17 @@ binds {
 The toggle state is combined with the [`off` setting](./Configuration:-Input.md#pointing-devices) in the config: both the config and the toggle must allow the touchpad for it to be enabled.
 The toggle state resets when cyri restarts, and applies to newly hot-plugged touchpads.
 
-#### `move-column-to-new-workspace-below`, `move-column-to-new-workspace-above`, `move-window-to-new-workspace-below`, `move-window-to-new-workspace-above`
-
-<sup>Since: next release</sup>
-
-> [!NOTE]
-> Cyri now has only two fixed workspaces per monitor: workspace 1 for floating windows and workspace 2 for tiled windows.
-> Actions that create, reorder, or move workspaces between outputs have no effect.
-
-Move the focused column or window to a new workspace, inserted right below or above the focused workspace.
-
-You can pass a workspace index or name to insert the new workspace next to that workspace instead.
-Like with `move-column-to-workspace`, the `focus=false` property keeps the focus on the current workspace.
-
-```kdl
-binds {
-    Mod+Ctrl+Shift+Page_Down { move-column-to-new-workspace-below; }
-    Mod+Ctrl+Shift+Page_Up   { move-column-to-new-workspace-above; }
-
-    // Put the window into a new workspace right below the "chat" workspace.
-    Mod+Ctrl+C { move-window-to-new-workspace-below "chat" focus=false; }
-}
-```
-
 #### `focus-workspace`, `focus-workspace-down`, `focus-workspace-up`, `focus-workspace-previous`
 
 Switch to a different workspace on the focused monitor.
 
-You can pass a workspace index or [name](./Configuration:-Named-Workspaces.md) to `focus-workspace`.
+> [!NOTE]
+> Cyri has only two fixed workspaces per monitor: workspace 1 for floating windows and workspace 2 for tiled windows.
+> Workspaces cannot be created, removed, reordered, or moved between monitors.
+> The actions `move-workspace-up`, `move-workspace-down`, `move-workspace-to-index`, and `move-workspace-to-monitor-*` have no effect.
+> Actions that move a window or column to a new workspace also have no effect.
+
+Pass a workspace index to `focus-workspace`. Only indices 1 and 2 exist. A higher index selects workspace 2.
 
 <sup>Since: next release</sup> You can switch instantly using the `skip-animation=true` property (or `--skip-animation` in `cyri msg action`).
 
@@ -626,10 +609,183 @@ binds {
     // Switch to the workspace below, skipping the animation.
     Mod+Page_Down { focus-workspace-down skip-animation=true; }
 
-    // Switch to the first workspace on the focused monitor.
+    // Switch to the first or second workspace on the focused monitor.
     Mod+1 { focus-workspace 1; }
-
-    // Switch to the "chat" workspace, skipping the animation.
-    Mod+C { focus-workspace "chat" skip-animation=true; }
+    Mod+2 { focus-workspace 2; }
 }
 ```
+
+`focus-workspace-down` and `focus-workspace-up` switch between workspace 1 and workspace 2.
+To switch focus between floating and tiled windows inside one workspace, use `switch-focus-between-floating-and-tiling`, `focus-floating`, or `focus-tiling`.
+
+See [Workspaces](./Workspaces.md) for the full workspace behavior.
+
+#### `close-window`
+
+Close the focused window.
+
+```kdl
+binds {
+    Mod+Q { close-window; }
+}
+```
+
+#### `fullscreen-window`, `toggle-windowed-fullscreen`, `set-window-fullscreen`, `unset-window-fullscreen`
+
+Toggle or set fullscreen on the focused window.
+`toggle-windowed-fullscreen` toggles windowed (fake) fullscreen, which keeps the window inside the tiling layout instead of covering the whole output.
+`set-windowed-fullscreen` and `unset-windowed-fullscreen` set or clear windowed fullscreen.
+
+```kdl
+binds {
+    Mod+Shift+F { fullscreen-window; }
+}
+```
+
+#### `set-window-maximized-to-edges`, `unset-window-maximized-to-edges`
+
+Maximize the focused window to the screen edges, or remove that state.
+
+#### `maximize-column`, `maximize-window-to-edges`, `expand-column-to-available-width`
+
+`maximize-column` toggles the focused column between its normal width and the full width of the view.
+`maximize-window-to-edges` toggles the focused window maximized to the screen edges.
+`expand-column-to-available-width` expands the focused column to the full available width.
+
+```kdl
+binds {
+    Mod+F { maximize-column; }
+    Mod+M { maximize-window-to-edges; }
+    Mod+Ctrl+F { expand-column-to-available-width; }
+}
+```
+
+#### `toggle-window-floating`, `move-window-to-floating`, `move-window-to-tiling`, `focus-floating`, `focus-tiling`, `switch-focus-between-floating-and-tiling`
+
+Control [floating windows](./Floating-Windows.md).
+`toggle-window-floating` switches the focused window between floating and tiling.
+`move-window-to-floating` and `move-window-to-tiling` set the state directly.
+`focus-floating` focuses the floating layout, and `focus-tiling` focuses the tiling layout.
+`switch-focus-between-floating-and-tiling` switches focus between them.
+
+Floating windows go to workspace 1, and tiled windows go to workspace 2, except dialogs, which stay with their parent.
+
+```kdl
+binds {
+    Mod+V { toggle-window-floating; }
+    Mod+Shift+V { switch-focus-between-floating-and-tiling; }
+}
+```
+
+#### Focus actions
+
+These actions move focus without moving windows:
+
+- Columns: `focus-column-left`, `focus-column-right`, `focus-column-first`, `focus-column-last`, `focus-column-right-or-first`, `focus-column-left-or-last`, and `focus-column N` for a zero-based column index.
+- Windows in a column: `focus-window-down`, `focus-window-up`, `focus-window-top`, `focus-window-bottom`, `focus-window-down-or-top`, `focus-window-up-or-bottom`, and `focus-window-in-column N`.
+- Window and column boundaries: `focus-window-down-or-column-left`, `focus-window-down-or-column-right`, `focus-window-up-or-column-left`, `focus-window-up-or-column-right`, `focus-window-or-workspace-down`, `focus-window-or-workspace-up`, `focus-window-or-monitor-up`, `focus-window-or-monitor-down`, `focus-column-or-monitor-left`, and `focus-column-or-monitor-right`.
+- Recent windows: `focus-window-previous` with optional `scope="all"|"output"|"workspace"` and `filter="all"|"app-id"`.
+- Layer-shell panels: `focus-panel-next` and `focus-panel-previous`.
+- Monitors: `focus-monitor-left`, `focus-monitor-right`, `focus-monitor-up`, `focus-monitor-down`, `focus-monitor-previous`, `focus-monitor-next`, and `focus-monitor "OUTPUT"`.
+
+```kdl
+binds {
+    Mod+Left  { focus-column-left; }
+    Mod+Down  { focus-window-down; }
+    Mod+Up    { focus-window-up; }
+    Mod+Right { focus-column-right; }
+}
+```
+
+#### Move and swap actions
+
+These actions move windows and columns:
+
+- Columns: `move-column-left`, `move-column-right`, `move-column-to-first`, `move-column-to-last`, `move-column-to-index N`, `move-column-left-or-to-monitor-left`, and `move-column-right-or-to-monitor-right`.
+- Windows: `move-window-down`, `move-window-up`, `move-window-down-or-to-workspace-down`, `move-window-up-or-to-workspace-up`, `swap-window-left`, and `swap-window-right`.
+- Columns and monitors: `move-column-to-monitor-left`, `move-column-to-monitor-right`, `move-column-to-monitor-up`, `move-column-to-monitor-down`, `move-column-to-monitor-previous`, `move-column-to-monitor-next`, `move-column-to-monitor "OUTPUT"`, `move-window-to-monitor-left`, `move-window-to-monitor-right`, `move-window-to-monitor-up`, `move-window-to-monitor-down`, `move-window-to-monitor-previous`, `move-window-to-monitor-next`, and `move-window-to-monitor "OUTPUT"`.
+
+Most move actions accept `focus=false` to keep focus on the current window or workspace.
+
+```kdl
+binds {
+    Mod+Ctrl+Left  { move-column-left; }
+    Mod+Ctrl+Right { move-column-right; }
+    Mod+Ctrl+Down  { move-window-down; }
+    Mod+Ctrl+Up    { move-window-up; }
+}
+```
+
+`consume-or-expel-window-left` and `consume-or-expel-window-right` move the focused window into or out of the adjacent column.
+`consume-window-into-column` moves the focused window into the column to its left, and `expel-window-from-column` moves it into a new column on its own.
+
+```kdl
+binds {
+    Mod+BracketLeft  { consume-or-expel-window-left; }
+    Mod+BracketRight { consume-or-expel-window-right; }
+    Mod+Comma        { consume-window-into-column; }
+    Mod+Period       { expel-window-from-column; }
+}
+```
+
+#### Size and layout actions
+
+- `set-column-width "+10%"`, `set-column-width "-10%"`, `set-column-width "500"`: change the focused column width. Sizes accept a percentage (`"+10%"`, `"-10%"`, `"50%"`) or logical pixels (`"500"`).
+- `set-window-width "+10%"`: change the focused window width.
+- `set-window-height "+10%"`, `set-window-height "200"`: change the focused window height.
+- `reset-window-height`: reset the focused window height to automatic.
+- `switch-preset-column-width`, `switch-preset-column-width-back`: cycle through `preset-column-widths`.
+- `switch-preset-window-width`, `switch-preset-window-width-back`: cycle through `preset-window-widths`.
+- `switch-preset-window-height`, `switch-preset-window-height-back`: cycle through `preset-window-heights`.
+- `center-column`, `center-visible-columns`, `center-window`: center columns or a window in the view.
+- `toggle-column-tabbed-display`: toggle tabbed display for the focused column.
+- `set-column-display "tabbed"|"normal"`: set the focused column display mode.
+- `switch-layout "next"|"prev"|N`: switch between configured layouts.
+
+```kdl
+binds {
+    Mod+Minus { set-column-width "-10%"; }
+    Mod+Equal { set-column-width "+10%"; }
+    Mod+R { switch-preset-column-width; }
+    Mod+Shift+R { switch-preset-column-width-back; }
+    Mod+C { center-column; }
+    Mod+W { toggle-column-tabbed-display; }
+}
+```
+
+#### Workspace and monitor actions
+
+`move-column-to-workspace-down`, `move-column-to-workspace-up`, `move-column-to-workspace 1`, `move-column-to-workspace 2`, `move-window-to-workspace-down`, `move-window-to-workspace-up`, `move-window-to-workspace 1`, and `move-window-to-workspace 2` move columns or windows between workspace 1 and workspace 2.
+They accept `focus=false` to keep focus on the current workspace.
+
+`set-workspace-name "NAME"` and `unset-workspace-name` set or clear the current workspace name at runtime.
+Workspace names do not create extra workspaces, and `workspace {}` config blocks are ignored.
+
+Monitor actions are listed in the focus and move sections above.
+
+#### Overview, casting, and other actions
+
+- `toggle-overview`, `open-overview`, `close-overview`: control the [Overview](./Overview.md).
+- `show-hotkey-overlay`: show the important hotkeys overlay.
+- `set-dynamic-cast-window`, `set-dynamic-cast-monitor [OUTPUT]`, `clear-dynamic-cast-target`: control [dynamic screencast targets](./Screencasting.md#dynamic-screencast-target).
+- `toggle-window-rule-opacity`: toggle the opacity rule on the focused window.
+- `suspend`: suspend the system.
+- `change-vt N`: switch to virtual terminal N.
+- `power-off-monitors`, `power-on-monitors`: turn monitors off or on through DPMS.
+- `load-config-file [PATH]`: load a config file at runtime.
+
+```kdl
+binds {
+    Mod+Shift+Slash { show-hotkey-overlay; }
+}
+```
+
+#### Actions with no effect in cyri
+
+Because each monitor has only two fixed workspaces, these workspace actions do nothing:
+
+- `move-workspace-down`, `move-workspace-up`, `move-workspace-to-index N`
+- `move-workspace-to-monitor-left`, `move-workspace-to-monitor-right`, `move-workspace-to-monitor-up`, `move-workspace-to-monitor-down`, `move-workspace-to-monitor-previous`, `move-workspace-to-monitor-next`, `move-workspace-to-monitor "OUTPUT"`
+- `move-window-to-new-workspace-below`, `move-window-to-new-workspace-above`, `move-column-to-new-workspace-below`, `move-column-to-new-workspace-above`
+
+Actions that only exist for IPC by window id (`--id`) are not available as config bind actions.

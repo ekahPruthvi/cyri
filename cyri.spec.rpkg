@@ -29,7 +29,7 @@
 Name:           cyri
 Version:        %{version}
 Release:        1%{?dist}
-Summary:        Scrollable-tiling Wayland compositor
+Summary:        Cascading Wayland compositor
 
 SourceLicense:  GPL-3.0-or-later
 
@@ -108,10 +108,11 @@ Recommends:     mako
 Recommends:     swayidle
 
 %description
-A scrollable-tiling Wayland compositor.
+A cascading Wayland compositor.
 
-Windows are arranged in columns on an infinite strip going to the right.
-Opening a new window never causes existing windows to resize.
+Tiled windows are arranged in columns on an infinite strip going to the right.
+Each monitor has workspace 1 for floating windows and workspace 2 for tiled windows.
+New floating windows open in a cascade, and opening a new window never causes existing windows to resize.
 
 %prep
 {{{ git_dir_setup_macro }}}

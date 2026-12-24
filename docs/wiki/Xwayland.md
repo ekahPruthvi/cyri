@@ -11,13 +11,13 @@ To check that the integration works, verify that the cyri output says something 
 
 ```sh
 $ journalctl --user-unit=cyri -b
-systemd[2338]: Starting cyri.service - A scrollable-tiling Wayland compositor...
+systemd[2338]: Starting cyri.service - A cascading Wayland compositor...
 cyri[2474]: 2025-08-29T04:07:40.043402Z  INFO cyri: starting version 25.05.1 (0.0.git.2345.d9833fc1)
 (...)
 cyri[2474]: 2025-08-29T04:07:40.690512Z  INFO cyri: listening on Wayland socket: wayland-1
 cyri[2474]: 2025-08-29T04:07:40.690520Z  INFO cyri: IPC listening on: /run/user/1000/cyri.wayland-1.2474.sock
 cyri[2474]: 2025-08-29T04:07:40.700137Z  INFO cyri: listening on X11 socket: :0
-systemd[2338]: Started cyri.service - A scrollable-tiling Wayland compositor.
+systemd[2338]: Started cyri.service - A cascading Wayland compositor.
 $ echo $DISPLAY
 :0
 ```
@@ -47,7 +47,7 @@ It will open as a new window.
 
 This method involves invoking XWayland directly and running it as its own window, it also requires an extra X11 window manager running inside it.
 
-![Xwayland running in rootful mode.](https://github.com/niri-wm/niri/assets/1794388/b64e96c4-a0bb-4316-94a0-ff445d4c7da7)
+
 
 Here's how you do it:
 

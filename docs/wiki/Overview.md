@@ -6,7 +6,9 @@ The Overview is a zoomed-out view of your workspaces and windows.
 
 > [!NOTE]
 > Each monitor has two fixed workspaces: workspace 1 for floating windows and workspace 2 for tiled windows.
-> Dragging a window to a new workspace now places floating windows in workspace 1 and tiled windows in workspace 2.
+> Workspaces cannot be created, reordered, or moved between monitors.
+> Dragging a floating window places it in workspace 1, and dragging a tiled window places it in workspace 2.
+
 It lets you see what's going on at a glance, navigate, and drag windows around.
 
 <video controls src="https://github.com/user-attachments/assets/379a5d1f-acdb-4c11-b36c-e85fd91f0995">
@@ -18,7 +20,7 @@ https://github.com/user-attachments/assets/379a5d1f-acdb-4c11-b36c-e85fd91f0995
 Open it with the `toggle-overview` bind, via the top-left hot corner, or using a touchpad four-finger swipe up.
 While in the overview, all keyboard shortcuts keep working, while pointing devices get easier:
 
-- Mouse: left click and drag windows to move them, right click and drag to scroll workspaces left/right, scroll to switch workspaces (no holding Mod required).
+- Mouse: left click and drag windows to move them, right click and drag to scroll workspaces left/right, scroll to switch workspaces between workspace 1 and workspace 2 (no holding Mod required).
 - Touchpad: two-finger scrolling that matches the normal three-finger gestures.
 - Touchscreen: one-finger scrolling, or one-finger long press to move a window.
 
@@ -29,7 +31,7 @@ While in the overview, all keyboard shortcuts keep working, while pointing devic
 > Put your bar on the *top* layer.
 
 Drag-and-drop will scroll the workspaces up/down in the overview, and will activate a workspace when holding it for a moment.
-Combined with the hot corner, this lets you do a mouse-only DnD across workspaces.
+Combined with the hot corner, this lets you do a mouse-only DnD between workspace 1 and workspace 2.
 
 <video controls src="https://github.com/user-attachments/assets/5f09c5b7-ff40-462b-8b9c-f1b8073a2cbb">
 
@@ -37,7 +39,8 @@ https://github.com/user-attachments/assets/5f09c5b7-ff40-462b-8b9c-f1b8073a2cbb
 
 </video>
 
-You can also drag-and-drop a window to a new workspace above, below, or between existing workspaces.
+You can also drag-and-drop a window to the other workspace.
+Floating windows are placed in workspace 1 and tiled windows are placed in workspace 2.
 
 <video controls src="https://github.com/user-attachments/assets/b76d5349-aa20-4889-ab90-0a51554c789d">
 

@@ -82,7 +82,7 @@ The cyri version string includes its version and commit hash:
 
 ```
 $ cyri --version
-cyri 25.01 (e35c630)
+cyri 26.12.4 (e35c630)
 ```
 
 When building in a packaging system, there's usually no repository, so the commit hash is unavailable and the version will show "unknown commit".
@@ -96,7 +96,7 @@ $ export CYRI_BUILD_COMMIT="e35c630"
 You can also override the version string entirely, in this case please make sure the corresponding cyri version stays intact:
 
 ```
-$ export CYRI_BUILD_VERSION_STRING="25.01-1 (e35c630)"
+$ export CYRI_BUILD_VERSION_STRING="26.12.4-1 (e35c630)"
 ...proceed to build cyri
 ```
 

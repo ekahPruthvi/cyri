@@ -1,6 +1,6 @@
 [Desktop Entry]
 Name=Cyri
-Comment=A scrollable-tiling Wayland compositor
+Comment=A cascading Wayland compositor
 Exec=cyri-session
 Type=Application
 DesktopNames=cyri

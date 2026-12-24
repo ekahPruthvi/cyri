@@ -42,7 +42,6 @@ window-rule {
     default-column-width { proportion 0.75; }
     default-window-height { fixed 500; }
     open-on-output "Some Company CoolMonitor 1234"
-    open-on-workspace "chat"
     open-maximized true
     open-maximized-to-edges true
     open-fullscreen true
@@ -213,8 +212,9 @@ You can find the title and the app ID of a window by running `cyri msg pick-wind
 Can be `true` or `false`.
 Matches active windows (same windows that have the active border / focus ring color).
 
-Every workspace on the focused monitor will have one active window.
-This means that you will usually have multiple active windows (one per workspace), and when you switch between workspaces, you can see two active windows at once.
+Every workspace on the focused monitor can have one active window.
+Each monitor has two fixed workspaces, so you can have up to two active windows on each monitor (one per workspace).
+When you switch between workspace 1 and workspace 2, you can see both active windows at once.
 
 ```kdl
 window-rule {
@@ -263,8 +263,8 @@ Can be `true` or `false`.
 Matches floating windows.
 
 > [!NOTE]
-> This matcher will apply only after the window is already open.
-> This means that you cannot use it to change the window opening properties like `default-window-height` or `open-on-workspace`.
+> This matcher applies only after the window is already open.
+> This means that you cannot use it to change the window opening properties like `default-window-height` or `open-floating`.
 
 ```kdl
 window-rule {
@@ -392,8 +392,6 @@ If such an output does not exist, the window will open on the currently focused 
 
 If the window opens on an output that is not currently focused, the window will not be automatically focused.
 
-Note that `open-on-workspace` takes precedence over `open-on-output`.
-
 ```kdl
 // Open Firefox and Telegram (but not its Media Viewer)
 // on a specific monitor.
@@ -418,25 +416,6 @@ If the first output is not connected, the window will open on the second output,
 window-rule {
     open-on-output "DP-1"
     open-on-output "DP-2" // fallback
-}
-```
-
-#### `open-on-workspace`
-
-<sup>Since: 0.1.6</sup>
-
-Make the window open on a specific [named workspace](./Configuration:-Named-Workspaces.md).
-
-If such a workspace does not exist, the window will open on the currently focused workspace as usual.
-
-If the window opens on an output that is not currently focused, the window will not be automatically focused.
-
-```kdl
-// Open Fractal on the "chat" workspace.
-window-rule {
-    match app-id=r#"^org\.gnome\.Fractal$"#
-
-    open-on-workspace "chat"
 }
 ```
 

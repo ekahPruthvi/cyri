@@ -1,0 +1,38 @@
+<svg width="1200" height="300" viewBox="0 0 1200 300" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="cyri. A cascading Wayland compositor.">
+  <defs>
+    <pattern id="bg-dots" width="10" height="10" patternUnits="userSpaceOnUse">
+      <rect width="10" height="10" fill="#F4F4F2"/>
+      <circle cx="5" cy="5" r="1.2" fill="#A8A8A8"/>
+    </pattern>
+  </defs>
+
+  <rect width="1200" height="300" fill="url(#bg-dots)"/>
+
+  <!-- Browser window frame -->
+  <rect x="26" y="26" width="1148" height="248" fill="#111111"/>
+  <rect x="18" y="18" width="1148" height="248" fill="#FFFFFF" stroke="#111111" stroke-width="4"/>
+  <rect x="18" y="18" width="1148" height="40" fill="#C9C9C9" stroke="#111111" stroke-width="4"/>
+
+  <!-- Window buttons -->
+  <circle cx="42" cy="38" r="5" fill="#FFFFFF" stroke="#111111" stroke-width="2"/>
+  <circle cx="60" cy="38" r="5" fill="#FFFFFF" stroke="#111111" stroke-width="2"/>
+  <circle cx="78" cy="38" r="5" fill="#FFFFFF" stroke="#111111" stroke-width="2"/>
+
+  <!-- Address bar label -->
+  <text x="102" y="44" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="18" font-weight="700" fill="#111111">cyri.md</text>
+
+  <!-- Wordmark and tagline -->
+  <text x="64" y="148" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="104" font-weight="700" fill="#111111">cyri</text>
+  <text x="68" y="205" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="30" font-weight="700" fill="#111111">// cascading compositor</text>
+  <text x="68" y="238" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="16" fill="#555555">Wayland · scrollable tiling · workspace 1 floating / workspace 2 tiled</text>
+
+  <!-- Cascaded floating windows illustration -->
+  <g>
+    <rect x="930" y="78" width="190" height="140" fill="#C9C9C9" stroke="#111111" stroke-width="2"/>
+    <rect x="920" y="90" width="190" height="140" fill="#B8B8B8" stroke="#111111" stroke-width="2"/>
+    <rect x="910" y="102" width="190" height="140" fill="#111111" stroke="#111111" stroke-width="2"/>
+    <rect x="926" y="118" width="158" height="18" fill="#F4F4F2"/>
+    <rect x="942" y="146" width="158" height="18" fill="#F4F4F2"/>
+    <rect x="958" y="174" width="158" height="18" fill="#F4F4F2"/>
+  </g>
+</svg>
