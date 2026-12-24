@@ -7,7 +7,9 @@ cyri's documentation files are found in `docs/wiki/` and should be viewable and 
 ## The GitHub repo's wiki
 
 This is generated with the `publish-wiki` job in `.github/workflows/ci.yml`.
-In order to have this job run as expected in your fork, you'll need to enable the wiki feature in your repo's settings on GitHub.
+In order to have this job run as expected in your fork, you'll need to enable the wiki feature in your repo's settings on GitHub and create a first wiki page there.
+The `.wiki.git` repository only exists after that.
+If the wiki is missing, the job skips publishing with a warning instead of failing.
 This could be useful as a contributor to verify that the wiki generates the way you expect it to.
 
 ## The documentation site

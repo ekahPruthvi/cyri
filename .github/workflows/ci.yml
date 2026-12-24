@@ -342,6 +342,19 @@ jobs:
           lfs: true
           show-progress: false
 
+      - name: Check that the wiki exists
+        id: wiki
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git ls-remote "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.wiki.git" HEAD >/dev/null 2>&1; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::The wiki for ${GITHUB_REPOSITORY} is not available. Enable Wikis in the repository settings and create a first page. Skipping wiki publish."
+          fi
+
       - uses: Andrew-Chen-Wang/github-wiki-action@b7e552d7cb0fa7f83e459012ffc6840fd87bcb83
+        if: steps.wiki.outputs.available == 'true'
         with:
           path: docs/wiki/
