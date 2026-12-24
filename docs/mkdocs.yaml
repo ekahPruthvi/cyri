@@ -50,10 +50,11 @@ validation:
     anchors: warn
     absolute_links: relative_to_docs
     unrecognized_links: warn
+exclude_docs: |
+  README.md
 not_in_nav: |
   _Sidebar.md
   Configuration:-Overview.md
-  README.md
 # ah, wouldn't it be nice if we could autogenerate this with wiki/_Sidebar.md
 nav:
   - Home: index.md
